@@ -1,0 +1,4621 @@
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OPR Quest AI Controller — Star Quest &amp; AOF: Quest</title>
+    <style>
+      :root {
+  --bg: #0b1018;
+  --surface: #141c28;
+  --surface-2: #1b2535;
+  --border: #2a3950;
+  --text: #e6edf7;
+  --muted: #93a4be;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --shaken: #f97316;
+  --radius: 10px;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at top, #131d2d 0%, var(--bg) 55%);
+  color: var(--text);
+  line-height: 1.45;
+  min-height: 100vh;
+}
+
+main {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 16px 18px 40px;
+}
+
+h1, h2, h3, h4 {
+  margin: 0;
+  font-weight: 700;
+}
+
+h2 {
+  font-size: 1.08rem;
+  color: #dbeafe;
+}
+
+h3 {
+  font-size: 0.94rem;
+  color: #bfdbfe;
+  margin-bottom: 8px;
+}
+
+/* Header */
+.app-header {
+  background: rgba(16, 23, 35, 0.92);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  backdrop-filter: blur(8px);
+}
+
+.app-brand h1 {
+  font-size: 1.18rem;
+  letter-spacing: 0.01em;
+}
+
+.subtitle {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.actions-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.system-switcher {
+  display: inline-flex;
+  background: #0e141f;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.lang-btn {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lang-btn.is-active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.step-pill {
+  font-size: 0.78rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #101723;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.step-pill.is-current {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: var(--accent);
+  color: #dbeafe;
+  font-weight: 700;
+}
+
+.step-pill.is-done {
+  border-color: rgba(34, 197, 94, 0.45);
+  color: #86efac;
+}
+
+/* Panels & Controls */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+
+.control-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: var(--shadow);
+}
+
+.helper-text {
+  font-size: 0.86rem;
+  color: var(--muted);
+  margin: 4px 0 10px;
+}
+
+.verify-meta {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.btn {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 7px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.btn:hover:not(:disabled) {
+  background: #243248;
+  border-color: #466085;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-sm {
+  padding: 4px 8px;
+  font-size: 0.78rem;
+}
+
+.btn-lg {
+  padding: 9px 16px;
+  font-size: 0.92rem;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btn-success {
+  background: #15803d;
+  border-color: #22c55e;
+  color: #fff;
+}
+
+.btn-success:hover:not(:disabled) {
+  background: #166534;
+}
+
+.btn-danger {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #fca5a5;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.28);
+}
+
+.btn-morale-shaken {
+  background: rgba(249, 115, 22, 0.2);
+  border-color: var(--shaken);
+  color: #fed7aa;
+}
+
+.vp-btn {
+  padding: 2px 7px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.vp-btn:hover {
+  background: #334155;
+}
+
+input[type='text'],
+input[type='number'],
+select,
+textarea {
+  background: #0e1520;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+
+.roster-textarea {
+  width: 100%;
+  min-height: 180px;
+  font-family: Consolas, 'Cascadia Code', monospace;
+  font-size: 0.82rem;
+  resize: vertical;
+}
+
+.compact-textarea {
+  min-height: 150px;
+}
+
+/* Badges & Chips */
+.round-badge {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.stat-chip {
+  background: #101723;
+  border: 1px solid var(--border);
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  color: #cbd5e1;
+}
+
+.alertness-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  color: #fecaca;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.badge-role {
+  background: rgba(59, 130, 246, 0.18);
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  color: #93c5fd;
+}
+
+.badge-active {
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  color: #fde68a;
+}
+
+.badge-activated {
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  color: #86efac;
+}
+
+.badge-shaken {
+  background: rgba(249, 115, 22, 0.22);
+  border: 1px solid rgba(249, 115, 22, 0.55);
+  color: #fdba74;
+}
+
+.badge-destroyed {
+  background: rgba(239, 68, 68, 0.22);
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  color: #fca5a5;
+}
+
+.tag-pill {
+  display: inline-block;
+  font-size: 0.74rem;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #101724;
+  border: 1px solid var(--border);
+  color: #cbd5e1;
+  margin-right: 4px;
+}
+
+/* Setup layouts */
+.setup-two-col,
+.prep-grid,
+.play-main-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.challenges-checkboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.86rem;
+}
+
+.checkbox-label input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+.preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.preset-chip {
+  display: inline-flex;
+  align-items: center;
+  background: #101826;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.preset-load {
+  background: transparent;
+  border: none;
+  color: #93c5fd;
+  font-size: 0.78rem;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.preset-load:hover {
+  background: rgba(59, 130, 246, 0.15);
+}
+
+.preset-del {
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--border);
+  color: #f87171;
+  padding: 3px 6px;
+  cursor: pointer;
+}
+
+.setup-mini-list,
+.sentries-list,
+.heroes-list,
+.unit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setup-mini-row,
+.sentry-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #101723;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.84rem;
+}
+
+.setup-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  border-radius: 8px;
+  font-size: 0.84rem;
+}
+
+.add-hero-inline {
+  display: grid;
+  grid-template-columns: 1fr 90px auto;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+/* Alerts & Banners */
+.alert {
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  font-size: 0.88rem;
+}
+
+.alert-info {
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.4);
+  color: #dbeafe;
+}
+
+.alert-warning {
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+}
+
+.doctrine-banner {
+  background: rgba(168, 85, 247, 0.13);
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.86rem;
+}
+
+.doctrine-label {
+  font-weight: 800;
+  color: #d8b4fe;
+  margin-right: 4px;
+}
+
+.challenge-callout {
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 0.84rem;
+  color: #fde68a;
+}
+
+/* Objectives panel */
+.missions-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+
+.missions-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.missions-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  color: #dbeafe;
+}
+
+.zone-count {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: #0f1622;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.objectives-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.mission-card {
+  background: #101723;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.mission-card.is-completed {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.mission-card.is-placeholder {
+  border-style: dashed;
+  opacity: 0.75;
+}
+
+.mission-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.mission-name {
+  font-weight: 700;
+  color: #f1f5f9;
+  font-size: 0.92rem;
+}
+
+.mission-condition {
+  font-size: 0.83rem;
+  color: #cbd5e1;
+}
+
+.obj-tokens-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: #0b111b;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+}
+
+/* Active AI Banner */
+.active-banner {
+  background: linear-gradient(180deg, rgba(30, 58, 138, 0.28), rgba(20, 28, 40, 0.96));
+  border: 1px solid rgba(59, 130, 246, 0.65);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+
+.active-banner-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.active-banner-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.active-banner-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #93c5fd;
+  font-weight: 700;
+}
+
+.active-banner-title {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.active-banner-weapons {
+  font-size: 0.84rem;
+  color: #cbd5e1;
+}
+
+.tactical-grid {
+  display: grid;
+  grid-template-columns: 0.9fr 1.3fr;
+  gap: 12px;
+}
+
+.tactical-box {
+  background: rgba(11, 16, 24, 0.65);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.tactical-box h4 {
+  font-size: 0.86rem;
+  color: #93c5fd;
+  margin-bottom: 8px;
+}
+
+.range-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tactical-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.84rem;
+  color: #e2e8f0;
+}
+
+.tactical-list li {
+  margin-bottom: 5px;
+}
+
+.tactical-note {
+  font-size: 0.82rem;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.caster-roll-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.caster-roll-result {
+  font-size: 0.84rem;
+  color: #fde68a;
+  font-weight: 600;
+}
+
+/* 2x2 Board Map */
+.board-wrapper {
+  background: #0d1420;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.board-corners-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.board-corner {
+  flex: 1;
+  background: #121b2b;
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  border-radius: 7px;
+  padding: 6px 8px;
+  min-height: 48px;
+}
+
+.board-corner-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #93c5fd;
+  margin-bottom: 4px;
+}
+
+.board-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.board-quarter {
+  background: #152033;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  min-height: 92px;
+}
+
+.board-quarter-title {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #cbd5e1;
+  margin-bottom: 6px;
+}
+
+.board-center-badge {
+  grid-column: 1 / -1;
+  background: rgba(30, 58, 138, 0.25);
+  border: 1px solid rgba(59, 130, 246, 0.5);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+.board-center-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #93c5fd;
+  margin-bottom: 4px;
+}
+
+.board-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.map-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+}
+
+.chip-hero {
+  background: rgba(34, 197, 94, 0.2);
+  border-color: rgba(34, 197, 94, 0.55);
+  color: #86efac;
+}
+
+.chip-primary {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #fde68a;
+}
+
+.chip-secondary {
+  background: rgba(168, 85, 247, 0.2);
+  border-color: rgba(168, 85, 247, 0.55);
+  color: #e9d5ff;
+}
+
+.chip-token {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+}
+
+.chip-token.is-clickable {
+  cursor: pointer;
+}
+
+.chip-token.is-clickable:hover {
+  background: rgba(56, 189, 248, 0.32);
+}
+
+.chip-token.is-revealed {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.chip-enemy {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+}
+
+.chip-event {
+  background: rgba(234, 179, 8, 0.2);
+  border-color: rgba(234, 179, 8, 0.5);
+  color: #fef08a;
+}
+
+.board-pick-bar {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.revealed-tokens-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.revealed-item {
+  font-size: 0.8rem;
+  background: #101723;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 9px;
+  color: #e2e8f0;
+}
+
+/* Hero & Enemy Cards */
+.hero-card,
+.unit-card {
+  background: #101723;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.hero-card.is-unconscious {
+  border-color: rgba(239, 68, 68, 0.6);
+  opacity: 0.78;
+}
+
+.hero-card.is-activated {
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+.unit-card.state-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.5);
+}
+
+.unit-card.state-activated {
+  opacity: 0.68;
+}
+
+.unit-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.unit-name {
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: #f8fafc;
+  display: block;
+}
+
+.unit-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.hero-stats-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  background: #0b111b;
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(42, 57, 80, 0.7);
+}
+
+.hero-meters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.meter-box {
+  background: #0b111b;
+  border: 1px solid rgba(42, 57, 80, 0.7);
+  border-radius: 7px;
+  padding: 6px 8px;
+  font-size: 0.8rem;
+}
+
+.meter-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.meter-bar {
+  height: 6px;
+  background: #1e293b;
+  border-radius: 999px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  background: #22c55e;
+  transition: width 0.2s;
+}
+
+.meter-fill.is-low {
+  background: #f59e0b;
+}
+
+.meter-fill.is-down {
+  background: #ef4444;
+}
+
+.hero-conditions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.cond-pill {
+  background: #0d1420;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.cond-pill.is-active {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(239, 68, 68, 0.6);
+  color: #fecaca;
+  font-weight: 700;
+}
+
+.hero-subrow {
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.cons-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #0b111b;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 0.76rem;
+}
+
+.profile-weapons {
+  font-size: 0.81rem;
+  color: #cbd5e1;
+}
+
+.unit-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(42, 57, 80, 0.7);
+}
+
+.unit-controls-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.rules-details {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.rules-details summary {
+  cursor: pointer;
+  color: #93c5fd;
+  font-weight: 600;
+}
+
+.rules-body {
+  margin-top: 6px;
+  padding: 6px 8px;
+  background: #0b111b;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  color: #dbeafe;
+}
+
+.log-list {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.log-line {
+  font-size: 0.79rem;
+  color: #cbd5e1;
+  padding: 4px 8px;
+  background: #0b111b;
+  border-radius: 5px;
+}
+
+.zone-empty {
+  text-align: center;
+  padding: 16px;
+  color: var(--muted);
+  font-size: 0.84rem;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+/* Limited Weapon Toggle */
+.limited-weapon-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px dashed rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.08);
+  cursor: pointer;
+}
+
+.limited-weapon-toggle input[type='checkbox'] {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: #f59e0b;
+}
+
+.limited-weapon-toggle.is-used {
+  opacity: 0.62;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.limited-weapon-toggle.is-used .limited-weapon-text {
+  text-decoration: line-through;
+}
+
+.limited-used-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(148, 163, 184, 0.22);
+  color: #cbd5e1;
+}
+
+/* Rule Tooltips */
+.rule-tip-trigger {
+  border-bottom: 1px dotted rgba(147, 197, 253, 0.75);
+  cursor: help;
+}
+
+.rule-tooltip {
+  position: fixed;
+  z-index: 9999;
+  max-width: 320px;
+  background: #0c1320;
+  border: 1px solid #47638a;
+  border-radius: 8px;
+  padding: 8px 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.rule-tooltip-title {
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: #93c5fd;
+  margin-bottom: 3px;
+}
+
+.rule-tooltip-desc {
+  font-size: 0.78rem;
+  color: #e2e8f0;
+}
+
+@media (max-width: 960px) {
+  .setup-two-col,
+  .prep-grid,
+  .play-main-grid,
+  .options-grid,
+  .objectives-pair,
+  .tactical-grid,
+  .hero-meters {
+    grid-template-columns: 1fr;
+  }
+}
+
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      (function () {
+'use strict';
+
+// --- types.ts ---
+
+
+// --- data.ts ---
+const SYSTEM_LABELS                                                                                               = {
+  star_quest: {
+    name: 'Grimdark Future: Star Quest',
+    short: 'Star Quest (Sci-Fi)',
+    currency: 'Kredyty',
+    currencyUnit: 'c',
+  },
+  aof_quest: {
+    name: 'Age of Fantasy: Quest',
+    short: 'AOF: Quest (Fantasy)',
+    currency: 'Złoto',
+    currencyUnit: 'g',
+  },
+};
+const DIFFICULTY_INFO         
+                  
+                                                                    
+  = {
+  1: { name: 'Poziom 1 — Początkujący (25%)', wavePercent: 0.25, hazardPayMultiplier: 5 },
+  2: { name: 'Poziom 2 — Średni (50%)', wavePercent: 0.5, hazardPayMultiplier: 10 },
+  3: { name: 'Poziom 3 — Ekspert (100%)', wavePercent: 1.0, hazardPayMultiplier: 15 },
+  4: { name: 'Poziom 4 — Legendarny (200%)', wavePercent: 2.0, hazardPayMultiplier: 20 },
+};
+const PRIMARY_OBJECTIVES                               = [
+  {
+    roll: 1,
+    code: 'P1',
+    title: 'Clean Sweep (Czystka)',
+    statTest: 'Str',
+    tokensTarget: 0,
+    description:
+      'Gdy zginie ostatni model z 1. fali Posiłków (Reinforcements), upuszcza znacznik celu w 1". Bohater w 1" wykonuje Akcję Skilla + test Str — zdany test usuwa znacznik i kończy cel.',
+    aiGoalText: 'Środek stołu',
+  },
+  {
+    roll: 2,
+    code: 'P2',
+    title: 'Target Defense (Obrona Celu)',
+    statTest: 'Str',
+    tokensTarget: 6,
+    description:
+      '1 znacznik w środku losowej ćwiartki lub środku stołu. Bohater w 1" wykonuje Akcję Skilla + test Str (aktywacja). Na końcu każdej rundy, jeśli Bohater jest w 3" bez wrogów w 3", znacznik dostaje +1 token. Cel ukończony przy 6 tokenach.',
+    aiGoalText: 'Znacznik celu Target Defense',
+  },
+  {
+    roll: 3,
+    code: 'P3',
+    title: 'Retrieval (Odzyskanie)',
+    statTest: 'Dex',
+    tokensTarget: 0,
+    description:
+      '1 znacznik w 6" od losowego narożnika (jeśli ten sam co Bohaterowie → przenieś na środek). Podniesienie: w 1", Akcja Skilla + test Dex (upuszcza w 1" przy Shaken). Ukończony, gdy niosący zakończy aktywację w 6" od narożnika Bohaterów.',
+    aiGoalText: 'Znacznik Retrieval (lub niosący go Bohater)',
+  },
+  {
+    roll: 4,
+    code: 'P4',
+    title: 'Investigation (Śledztwo)',
+    statTest: 'Dex',
+    tokensTarget: 0,
+    description:
+      '2 znaczniki w środkach 2 różnych ćwiartek (lub środku stołu). Bohater w 1" wykonuje Akcję Skilla + test Dex, aby usunąć znacznik. Cel ukończony po usunięciu obu znaczników.',
+    aiGoalText: 'Najbliższy znacznik Investigation',
+  },
+  {
+    roll: 5,
+    code: 'P5',
+    title: 'Area Search (Przeszukanie)',
+    statTest: 'Wil',
+    tokensTarget: 0,
+    description:
+      '3 znaczniki w środkach 3 różnych ćwiartek (lub środku stołu). Bohater w 1" wykonuje Akcję Skilla + test Wil, usuwa znacznik i rzuca D6: na 5+ (lub przy ostatnim znaczniku) cel jest ukończony.',
+    aiGoalText: 'Najbliższy znacznik Area Search',
+  },
+  {
+    roll: 6,
+    code: 'P6',
+    title: 'Delivery (Dostawa)',
+    statTest: 'Wil',
+    tokensTarget: 0,
+    description:
+      '2 znaczniki dostawy w 6" od 2 różnych narożników (kolizja z Bohaterami → środek) + 1 ładunek w strefie Bohaterów. Podniesienie ładunku: w 1", Akcja Skilla + test Wil (upuszcza przy Shaken). Zakończenie aktywacji z ładunkiem w 3" od punktu dostawy usuwa go. Usuń oba.',
+    aiGoalText: 'Znacznik ładunku Delivery (lub niosący go Bohater)',
+  },
+];
+const SECONDARY_OBJECTIVES                               = [
+  {
+    roll: 1,
+    code: 'S1',
+    title: 'Interrogate (Przesłuchanie)',
+    statTest: 'Wil',
+    tokensTarget: 0,
+    description:
+      'Gdy zginie ostatni model z kolejnej fali Posiłków, upuszcza znacznik w 1". Bohater w 1" wykonuje Akcję Skilla + test Wil, aby usunąć znacznik i ukończyć cel.',
+    aiGoalText: 'Środek stołu',
+  },
+  {
+    roll: 2,
+    code: 'S2',
+    title: 'Safeguard (Zabezpieczenie)',
+    statTest: 'Dex',
+    tokensTarget: 3,
+    description:
+      '1 znacznik na środku stołu. Aktywacja: w 1", Akcja Skilla + test Dex. Na końcu rundy (+1 token jeśli Bohater w 3" bez wrogów). Ukończony przy 3 tokenach.',
+    aiGoalText: 'Środek stołu (znacznik Safeguard)',
+  },
+  {
+    roll: 3,
+    code: 'S3',
+    title: 'Capture (Przejęcie)',
+    statTest: 'Str',
+    tokensTarget: 0,
+    description:
+      '1 znacznik na środku stołu. Podniesienie: w 1", Akcja Skilla + test Str (upuszcza przy Shaken). Ukończony, gdy niosący zakończy aktywację w 6" od dowolnego narożnika.',
+    aiGoalText: 'Znacznik Capture (lub niosący go Bohater)',
+  },
+  {
+    roll: 4,
+    code: 'S4',
+    title: 'Sabotage (Sabotaż)',
+    statTest: 'Wil',
+    tokensTarget: 0,
+    description:
+      '1 znacznik w 6" od narożnika najdalszego od losowego Bohatera. Bohater w 1" wykonuje Akcję Skilla + test Wil, aby usunąć znacznik i ukończyć cel.',
+    aiGoalText: 'Znacznik Sabotage (narożnik najdalszy od wybranego Bohatera)',
+  },
+  {
+    roll: 5,
+    code: 'S5',
+    title: 'Scavenge (Szaber)',
+    statTest: 'Dex',
+    tokensTarget: 0,
+    description:
+      '2 znaczniki w 6" od 2 narożników najbliższych losowemu Bohaterowi. W 1": Akcja Skilla + test Dex, usuń znacznik i rzuć D6 — na 4+ (lub przy ostatnim znaczniku) cel ukończony.',
+    aiGoalText: 'Najbliższy znacznik Scavenge',
+  },
+  {
+    roll: 6,
+    code: 'S6',
+    title: 'Escort (Eskorta)',
+    statTest: 'Str',
+    tokensTarget: 0,
+    description:
+      '1 znacznik celu w 3" od losowego Bohatera + 1 punkt ewakuacji w 6" od najdalszego narożnika od tego Bohatera. Podniesienie: w 1", Akcja Skilla + test Str (upuszcza przy Shaken). Ukończony po zakończeniu aktywacji w 3" od punktu ewakuacji.',
+    aiGoalText: 'Znacznik Escort (lub niosący go Bohater)',
+  },
+];
+const AWARENESS_INFO                                                          = {
+  full_assault: {
+    label: 'Full Assault (Pełny Szturm)',
+    desc: 'Na końcu każdej rundy rzut D6: na 1–2 Alertness +1.',
+  },
+  alarmed: {
+    label: 'Alarmed (Zaalarmowani)',
+    desc: 'Na końcu każdej rundy rzut D6: na 1 Alertness +1.',
+  },
+  vigilant: {
+    label: 'Vigilant (Czujni)',
+    desc: 'Brak dodatkowego efektu.',
+  },
+};
+const TIME_OF_DAY_INFO         
+                 
+                                                       
+  = {
+  dusk: {
+    label: 'Dusk (Zmierzch)',
+    desc: 'Brak efektu. Przechodzi w Night po Posiłkach.',
+    next: 'night',
+  },
+  night: {
+    label: 'Night (Noc)',
+    desc: '-1 do trafienia w strzelaniu i LoS ograniczony do 12". Przechodzi w Dawn po Posiłkach.',
+    next: 'dawn',
+  },
+  dawn: {
+    label: 'Dawn (Świt)',
+    desc: '-1 do trafienia w strzelaniu. Przechodzi w Day po Posiłkach.',
+    next: 'day',
+  },
+  day: {
+    label: 'Day (Dzień)',
+    desc: 'Brak efektu.',
+    next: 'day',
+  },
+};
+const WEATHER_INFO         
+               
+                                                     
+  = {
+  worsening: {
+    label: 'Worsening (Pogarszająca się)',
+    desc: 'Brak efektu. Przechodzi w Bad po Posiłkach.',
+    next: 'bad',
+  },
+  bad: {
+    label: 'Bad (Zła pogoda)',
+    desc: '-1 do trafienia w walce wręcz i ruch skrócony o połowę. Przechodzi w Improving po Posiłkach.',
+    next: 'improving',
+  },
+  improving: {
+    label: 'Improving (Poprawiająca się)',
+    desc: '-1 do trafienia w walce wręcz. Przechodzi w Good po Posiłkach.',
+    next: 'good',
+  },
+  good: {
+    label: 'Good (Dobra pogoda)',
+    desc: 'Brak efektu.',
+    next: 'good',
+  },
+};
+const TREASURE_TABLES                                          = {
+  star_quest: {
+    pouchName: 'Injector Pouch',
+    pouchItems: ['Courage Injector', 'Frenzy Injector', 'Power Injector'],
+    bagName: 'Grenade Bag',
+    bagItems: ['Noise Grenade', 'Grease Grenade', 'Stun Grenade'],
+    boxName: 'Kit Box',
+    boxItems: ['Curing Kit', 'Teleport Kit', 'Med Kit'],
+    stashName: 'Credits Stash',
+    stashAmounts: ['5c', '10c', '15c'],
+  },
+  aof_quest: {
+    pouchName: 'Elixir Pouch',
+    pouchItems: ['Heroic Elixir', 'Conquest Elixir', 'Power Elixir'],
+    bagName: 'Bomb Bag',
+    bagItems: ['Noise Bomb', 'Grease Bomb', 'Stunning Bomb'],
+    boxName: 'Potion Box',
+    boxItems: ['Curing Potion', 'Teleport Potion', 'Health Potion'],
+    stashName: 'Gold Stash',
+    stashAmounts: ['5g', '10g', '15g'],
+  },
+};
+const RANDOM_EVENTS                                   = [
+  { code: '11', titleSq: 'Lightning Strike', titleAof: 'Lightning Strike', effectSq: 'Jeden losowy Bohater staje się Unconscious.', targetsHero: true },
+  { code: '12', titleSq: 'Stuck in the Mud', titleAof: 'Stuck in the Mud', effectSq: 'Jeden losowy Bohater otrzymuje status Impaired.', targetsHero: true },
+  { code: '13', titleSq: 'Debilitating Static', titleAof: 'Debilitating Curse', effectSq: 'Jeden losowy Bohater ma -1 do testów Str do następnego zdarzenia.', targetsHero: true },
+  { code: '14', titleSq: 'Falling Debris', titleAof: 'Falling Debris', effectSq: 'Jeden losowy Bohater otrzymuje D3 ran.', targetsHero: true },
+  { code: '15', titleSq: 'Razor Vines', titleAof: 'Razor Vines', effectSq: 'Jeden losowy Bohater otrzymuje status Crippled.', targetsHero: true },
+  { code: '16', titleSq: 'Shifting Illusion', titleAof: 'Shifting Illusion', effectSq: 'Jeden losowy Bohater ma -1 do testów Wil do następnego zdarzenia.', targetsHero: true },
+
+  { code: '21', titleSq: 'Explosive Trap', titleAof: 'Magic Trap', effectSq: 'Jeden losowy Bohater otrzymuje D3 trafień (hits).', targetsHero: true },
+  { code: '22', titleSq: 'Alien Shriek', titleAof: 'Eldritch Shriek', effectSq: 'Jeden losowy Bohater traci D3 Power.', targetsHero: true },
+  { code: '23', titleSq: 'Anomalous Gale', titleAof: 'Hexed Gale', effectSq: 'Jeden losowy Bohater otrzymuje status Afflicted.', targetsHero: true },
+  { code: '24', titleSq: 'Swarm Attack', titleAof: 'Swarm Attack', effectSq: 'Jeden losowy Bohater staje się Shaken.', targetsHero: true },
+  { code: '25', titleSq: 'Sticky Foliage', titleAof: 'Sticky Foliage', effectSq: 'Jeden losowy Bohater ma -1 do testów Dex do następnego zdarzenia.', targetsHero: true },
+  { code: '26', titleSq: 'Venomous Moss', titleAof: 'Venomous Moss', effectSq: 'Jeden losowy Bohater otrzymuje status Diseased.', targetsHero: true },
+
+  { code: '31', titleSq: 'Crumbling Earth', titleAof: 'Crumbling Earth', effectSq: 'Jedna losowa ćwiartka stołu liczy się jako Dangerous Terrain do następnego zdarzenia.', targetsQuarter: true },
+  { code: '32', titleSq: 'Solar Flare', titleAof: 'Melting Curse', effectSq: 'Wszyscy Bohaterowie i wrogowie mają -1 do rzutów Defense do następnego zdarzenia.', modifierTag: 'def-1' },
+  { code: '33', titleSq: 'Dazing Spores', titleAof: 'Dazing Spores', effectSq: 'Wszyscy Bohaterowie i wrogowie mają -1 do trafienia (to hit) do następnego zdarzenia.', modifierTag: 'hit-1' },
+  { code: '34', titleSq: 'Heavy Rain', titleAof: 'Heavy Rain', effectSq: 'Jedna losowa ćwiartka stołu liczy się jako Difficult Terrain do następnego zdarzenia.', targetsQuarter: true },
+  { code: '35', titleSq: 'Thick Clouds', titleAof: 'Thick Clouds', effectSq: 'Wszyscy Bohaterowie i wrogowie mają -6" zasięgu strzelania do następnego zdarzenia.', modifierTag: 'range-6' },
+  { code: '36', titleSq: 'Terrifying Quakes', titleAof: 'Terrifying Quakes', effectSq: 'Wszyscy Bohaterowie i wrogowie mają -1 do testów Morale do następnego zdarzenia.', modifierTag: 'morale-1' },
+
+  { code: '41', titleSq: 'Psychic Pool', titleAof: 'Magical Pool', effectSq: 'Jeden losowy Bohater ma +1 do testów Morale do następnego zdarzenia.', targetsHero: true },
+  { code: '42', titleSq: 'Robot Guide', titleAof: 'Animal Guide', effectSq: 'Jeden losowy Bohater ma +1 do testów Dex do następnego zdarzenia.', targetsHero: true },
+  { code: '43', titleSq: 'Treasure Holopad', titleAof: 'Treasure Map', effectSq: 'Umieść D3 dodatkowych Search Tokens w 6" od środków różnych ćwiartek stołu.' },
+  { code: '44', titleSq: 'Spotter Drone', titleAof: 'Spotter Bird', effectSq: 'Jeden losowy Bohater ma +6" zasięgu strzelania do następnego zdarzenia.', targetsHero: true },
+  { code: '45', titleSq: 'Refreshment Kit', titleAof: 'Refreshing Grubs', effectSq: 'Jeden losowy Bohater odzyskuje D3 Power.', targetsHero: true },
+  { code: '46', titleSq: 'Sinkhole', titleAof: 'Sinkhole', effectSq: 'Jedna losowa jednostka wroga staje się Shaken (Tough 9+ bierze D3 ran).' },
+
+  { code: '51', titleSq: 'Psychic Fog', titleAof: 'Mystic Fog', effectSq: 'Jeden losowy Bohater ma +1 do testów Wil do następnego zdarzenia.', targetsHero: true },
+  { code: '52', titleSq: 'Haste Stims', titleAof: 'Haste Berries', effectSq: 'Jeden losowy Bohater rusza się +2" na Advance i +4" na Rush/Charge do następnego zdarzenia.', targetsHero: true },
+  { code: '53', titleSq: 'Invigorating Fumes', titleAof: 'Weapon Enchantment', effectSq: 'Jeden losowy Bohater ma +1 do trafienia w walce wręcz do następnego zdarzenia.', targetsHero: true },
+  { code: '54', titleSq: 'Support Robot', titleAof: 'Supporting Spirit', effectSq: 'Jeden losowy Bohater ma +1 do testów Str do następnego zdarzenia.', targetsHero: true },
+  { code: '55', titleSq: 'Enhancing Force-Field', titleAof: 'Enchanted Winds', effectSq: 'Jeden losowy Bohater ma +1 do trafienia w strzelaniu do następnego zdarzenia.', targetsHero: true },
+  { code: '56', titleSq: 'Shield-Projector Drone', titleAof: 'Guardian Spirit', effectSq: 'Jeden losowy Bohater ma +1 do rzutów Defense do następnego zdarzenia.', targetsHero: true },
+
+  { code: '61', titleSq: 'Injector Pouch', titleAof: 'Elixir Pouch', effectSq: 'Jeden losowy Bohater otrzymuje 1x Power Injector.', effectAof: 'Jeden losowy Bohater otrzymuje 1x Power Elixir.', targetsHero: true },
+  { code: '62', titleSq: 'Prophetic Vision', titleAof: 'Prophetic Vision', effectSq: 'Odkryj zawartość D3 losowych nieodkrytych Search Tokens na stole.' },
+  { code: '63', titleSq: 'Grenade Bag', titleAof: 'Bomb Bag', effectSq: 'Jeden losowy Bohater otrzymuje 1x Stun Grenade.', effectAof: 'Jeden losowy Bohater otrzymuje 1x Stunning Bomb.', targetsHero: true },
+  { code: '64', titleSq: 'Credits Stash', titleAof: 'Gold Stash', effectSq: 'Jeden losowy Bohater otrzymuje 15c.', effectAof: 'Jeden losowy Bohater otrzymuje 15g.', targetsHero: true },
+  { code: '65', titleSq: 'Kit Box', titleAof: 'Potion Box', effectSq: 'Jeden losowy Bohater otrzymuje 1x Med Kit.', effectAof: 'Jeden losowy Bohater otrzymuje 1x Health Potion.', targetsHero: true },
+  { code: '66', titleSq: 'Godly Blessing', titleAof: 'Godly Sunrays', effectSq: 'Jeden losowy Bohater otrzymuje D3 XP.', targetsHero: true },
+];
+
+// --- glossary.ts ---
+const RULES_GLOSSARY                         = {
+  ambush:
+    'AI: wchodzi na stół po D3 rundach od swojej fali, na początku rundy w 6" od losowego AI Goal. Bohater: wchodzi od 2. rundy >9" od wrogów.',
+  ap: 'AP(X): Cel ma -X do rzutów Defense przeciwko tej broni.',
+  assault: 'Broń działa zarówno jako broń dystansowa, jak i w walce wręcz.',
+  bane: 'Ignoruje Regeneration; cel musi przerzucić niemodyfikowane 6 na Defense.',
+  blast:
+    'Blast(X): Ignoruje Cover; każde trafienie mnoży się xX (rozdzielane po równo między cel i wrogów w 3", max tyle ile modeli w unicie).',
+  brace: 'Brace(X): Szarżujący wróg wykonuje o X mniej rzutów Impact (o ile obrońca nie jest Fatigued).',
+  caster:
+    'Caster(X): Dostaje X tokenów na starcie rundy (max 6). AI: wybiera 1 losowy czar i wydaje wszystkie tokeny (sukces na 4+).',
+  'caster group':
+    'Caster Group(X): Jednostka zyskuje X tokenów czarów na starcie rundy i rzuca jak Caster(X).',
+  counter: 'Uderza jako pierwsza w walce wręcz, gdy zostanie zaszarżowana (o ile nie jest Fatigued).',
+  deadly: 'Deadly(X): Każda nieobroniona rana mnoży się xX na jednym modelu (nadwyżka nie przechodzi).',
+  fast: 'Ruch +2" przy Advance oraz +4" przy Rush/Charge.',
+  fear: 'Fear(X): W walce wręcz wróg liczy się jakby dostał +X ran przy teście Morale (musi zadać min. 1 ranę).',
+  fearless: 'Po oblanym teście Morale rzuć D6 — na 4+ test jednak zdany.',
+  flying: 'Przechodzi nad jednostkami i terenem; ignoruje Difficult/Dangerous Terrain; automatycznie zdaje skoki.',
+  furious: 'Przy szarży niemodyfikowana 6 na trafienie daje +1 dodatkowe trafienie.',
+  immobile: 'Może wykonywać wyłącznie akcję Hold.',
+  impact: 'Impact(X): Przy szarży przed atakami rzuć X kośćmi — każde 2+ to 1 trafienie (o ile nie Fatigued).',
+  indirect: 'Przy Hold może strzelać bez linii widzenia i ignoruje Cover od Sight Blockers.',
+  limited: 'Broń jednorazowego użytku — tylko raz na całą misję.',
+  parry: 'Parry(X): W walce wręcz rzuć X kośćmi na model (max tyle ile trafień) — każde 6+ ignoruje 1 trafienie.',
+  regeneration: 'Rzuć D6 za każdą otrzymaną ranę — na 5+ rana jest zignorowana.',
+  relentless: 'Przy strzelaniu >9" niemodyfikowana 6 na trafienie daje +1 dodatkowe trafienie.',
+  reliable: 'Atakuje z Quality 2+ tą bronią.',
+  rending: 'Ignoruje Regeneration; niemodyfikowana 6 na trafienie ma AP(+4).',
+  scout: 'Może rozstawić się w promieniu 9" od swojej strefy wystawienia.',
+  shred: 'Każda niemodyfikowana 1 na rzucie Defense celu zadaje 1 dodatkową ranę.',
+  slow: 'Ruch -2" przy Advance oraz -4" przy Rush/Charge.',
+  'spell amplifier': 'Otrzymuje +1 do rzutów na rzucanie czarów.',
+  stealth: 'Wrogowie strzelający z >9" mają -1 do trafienia.',
+  strider: 'Ignoruje Difficult Terrain; rzuca połowę kości przy skokach (w górę).',
+  surge: 'Niemodyfikowana 6 na trafienie daje +1 dodatkowe trafienie.',
+  thrust: 'Przy szarży dostaje +1 do trafienia i AP(+1) w walce wręcz.',
+  tough: 'Tough(X): Model wymaga X ran do usunięcia. AI z Tough(9+) nie staje się Shaken — zamiast tego dostaje D3 ran!',
+  unstoppable: 'Ignoruje Regeneration oraz wszystkie ujemne modyfikatory spoza własnych zasad.',
+  villain: 'Jednostki AI w 6" używają Quality tego modelu do testów Morale (o ile nie jest Shaken).',
+  hero: 'Bohater / Lider.',
+  devout: 'Strzelając/szarżując w najbliższy cel, niemodyfikowana 6 na trafienie daje +1 trafienie.',
+  'enhanced devout': 'Zawsze dostaje +1 trafienie na niemodyfikowanej 6 z Devout (nie tylko w najbliższy cel).',
+  ferocious: 'Strzelając/szarżując w najbliższy cel, niemodyfikowana 6 na trafienie daje +1 trafienie.',
+  mischievous: 'Specjalna zasada armii Goblinów — sprawdź opis w army booku.',
+  'good fighter': 'Otrzymuje +1 do trafienia w walce wręcz.',
+  'melee slayer': 'Specjalista walki wręcz przeciw twardym celom (sprawdź army book).',
+  defense: 'Defense(+X): Modyfikator do rzutu Defense.',
+  purge: 'Przeciw jednostkom Shaken lub Fatigued broń zyskuje AP(+2).',
+  afflicted: 'Przy aktywacji test Str — porażka = 1 rana (zdany usuwa status).',
+  crippled: 'Przy aktywacji test Dex aby usunąć; ruch skrócony o połowę.',
+  diseased: 'Przy aktywacji test Wil aby usunąć; bierze tyle ran, ile wyda/straci Power.',
+  impaired: 'Przy aktywacji może wydać D3 Power aby usunąć; -1 do wszystkich rzutów statystyk.',
+};
+function splitTopLevelCommaList(input        )           {
+  const result           = [];
+  let current = '';
+  let depth = 0;
+
+  for (const ch of input) {
+    if (ch === '(') {
+      depth += 1;
+      current += ch;
+    } else if (ch === ')') {
+      depth = Math.max(0, depth - 1);
+      current += ch;
+    } else if (ch === ',' && depth === 0) {
+      const trimmed = current.trim();
+      if (trimmed) result.push(trimmed);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+
+  const tail = current.trim();
+  if (tail) result.push(tail);
+  return result;
+}
+function lookupRuleDescription(rawToken        )                                                {
+  const cleaned = rawToken.trim().replace(/^\d+x\s+/i, '');
+  if (!cleaned) return null;
+
+  const baseName = cleaned.replace(/\([^)]*\)$/, '').trim().toLowerCase();
+  const desc = RULES_GLOSSARY[baseName];
+  if (!desc) return null;
+
+  return { title: cleaned, description: desc };
+}
+
+// --- parser.ts ---
+let idSeq = 0;
+function nextId(prefix        )         {
+  idSeq += 1;
+  return `${prefix}-${idSeq}`;
+}
+function resetParserIds()       {
+  idSeq = 0;
+}
+function detectSystemFromText(rawText        )                     {
+  if (/\[AOFQ(?:AI)?\b/i.test(rawText)) return 'aof_quest';
+  if (/\[GFSQ(?:AI)?\b/i.test(rawText)) return 'star_quest';
+  return null;
+}
+function extractToughValue(rules        , fallback = 1)         {
+  const m = rules.match(/\bTough\s*\((\d+)\)/i);
+  if (m) {
+    const val = Number.parseInt(m[1], 10);
+    if (Number.isFinite(val) && val > 0) return val;
+  }
+  return fallback;
+}
+function extractCasterLevel(rules        )                {
+  const m = rules.match(/\bCaster(?:\s+Group)?\s*\((\d+)\)/i);
+  if (!m) return null;
+  const val = Number.parseInt(m[1], 10);
+  return Number.isFinite(val) && val > 0 ? val : null;
+}
+
+                                   
+                 
+                                     
+                     
+ 
+
+const HERO_HEADER_REGEX =
+  /^\+\+\s*(.+?)\s*-\s*(.+?)\s*\(([^)]+)\)\s*\[(?:GFSQ|AOFQ)\s+(\d+)pts\]\s*(?:\[Lvl\s*(\d+)\])?\s*\+\+$/i;
+
+const HERO_STATS_REGEX =
+  /^(.+?)\s*\|\s*Qua\s+(\d+\+)\s+Def\s+(\d+\+)\s+Tou\s+(\d+)\s+Pow\s+(\d+)\s*\|\s*Str\s+(\d+\+)\s+Dex\s+(\d+\+)\s+Wil\s+(\d+\+)\s*\|\s*(\d+)pts(?:\s*\|\s*(\d+)XP)?(?:\s*\|\s*(.*))?$/i;
+
+function parseConsumablesLine(raw        )                   {
+  const cleaned = raw.replace(/^Consumables:\s*/i, '').trim();
+  if (!cleaned) return [];
+  return splitTopLevelCommaList(cleaned).map((entry) => {
+    const m = entry.match(/^(\d+)x\s+(.+)$/i);
+    const count = m ? Number.parseInt(m[1], 10) : 1;
+    const name = m ? m[2].trim() : entry.trim();
+    return {
+      id: nextId('cons'),
+      name,
+      count: Number.isFinite(count) && count > 0 ? count : 1,
+    };
+  });
+}
+
+function parseSkillsLine(raw        )           {
+  const cleaned = raw.replace(/^Skills:\s*/i, '').trim();
+  if (!cleaned) return [];
+  return splitTopLevelCommaList(cleaned);
+}
+function parseHeroRoster(rawText        )                   {
+  const warnings           = [];
+  const normalized = rawText.replace(/\r\n/g, '\n').trim();
+  const detectedSystem = detectSystemFromText(normalized);
+
+  if (!normalized) {
+    return {
+      heroes: [],
+      detectedSystem: null,
+      warnings: ['Wklej eksport Bohaterów z ArmyForge lub dodaj Bohatera ręcznie.'],
+    };
+  }
+
+  // Split into sections starting with ++ ... ++ or blank-line separated hero chunks
+  const lines = normalized.split('\n').map((l) => l.trim());
+  const chunks             = [];
+  let current           = [];
+
+  for (const line of lines) {
+    if (!line) {
+      // Blank line does not split if current only contains a ++ header
+      if (current.length > 0 && !(current.length === 1 && /^\+\+/.test(current[0]))) {
+        chunks.push(current);
+        current = [];
+      }
+      continue;
+    }
+    if (/^\+\+/.test(line) && current.length > 0) {
+      chunks.push(current);
+      current = [line];
+      continue;
+    }
+    current.push(line);
+  }
+  if (current.length > 0) {
+    chunks.push(current);
+  }
+
+  const heroes         = [];
+
+  for (const chunk of chunks) {
+    let headerName = '';
+    let heroClass = '';
+    let faction = '';
+    let headerPts = 0;
+    let level = 1;
+    let startIdx = 0;
+
+    const headerMatch = chunk[0].match(HERO_HEADER_REGEX);
+    if (headerMatch) {
+      headerName = headerMatch[1].trim();
+      heroClass = headerMatch[2].trim();
+      faction = headerMatch[3].trim();
+      headerPts = Number.parseInt(headerMatch[4], 10) || 0;
+      level = headerMatch[5] ? Number.parseInt(headerMatch[5], 10) || 1 : 1;
+      startIdx = 1;
+    } else if (/^\+\+/.test(chunk[0])) {
+      headerName = chunk[0].replace(/^\+\+\s*|\s*\+\+$/g, '').trim();
+      startIdx = 1;
+    }
+
+    const bodyLines = chunk.slice(startIdx);
+    if (bodyLines.length === 0) continue;
+
+    let name = headerName || 'Bohater';
+    let quality = '4+';
+    let defense = '4+';
+    let maxTough = 9;
+    let maxPower = 3;
+    let str = '4+';
+    let dex = '4+';
+    let wil = '4+';
+    let points = headerPts || 150;
+    let xp = 0;
+    let rules = '';
+    const weaponLines           = [];
+    let consumables                   = [];
+    let skills           = [];
+
+    for (const line of bodyLines) {
+      const statsMatch = line.match(HERO_STATS_REGEX);
+      if (statsMatch) {
+        name = statsMatch[1].trim();
+        quality = statsMatch[2];
+        defense = statsMatch[3];
+        maxTough = Number.parseInt(statsMatch[4], 10) || 9;
+        maxPower = Number.parseInt(statsMatch[5], 10) || 3;
+        str = statsMatch[6];
+        dex = statsMatch[7];
+        wil = statsMatch[8];
+        points = Number.parseInt(statsMatch[9], 10) || points;
+        xp = statsMatch[10] ? Number.parseInt(statsMatch[10], 10) || 0 : 0;
+        rules = (statsMatch[11] ?? '').trim();
+      } else if (/^Consumables:/i.test(line)) {
+        consumables = parseConsumablesLine(line);
+      } else if (/^Skills:/i.test(line)) {
+        skills = parseSkillsLine(line);
+      } else {
+        weaponLines.push(line);
+      }
+    }
+
+    heroes.push({
+      id: nextId('hero'),
+      name,
+      heroClass,
+      faction,
+      level,
+      points,
+      xp,
+      quality,
+      defense,
+      maxTough,
+      currentWounds: 0,
+      maxPower,
+      currentPower: maxPower,
+      str,
+      dex,
+      wil,
+      rules,
+      weapons: weaponLines.join(', '),
+      consumables,
+      skills,
+      activated: false,
+      shaken: false,
+      unconscious: false,
+      conditions: [],
+    });
+  }
+
+  if (heroes.length === 0) {
+    warnings.push('Nie rozpoznano żadnego Bohatera. Sprawdź format eksportu ArmyForge.');
+  }
+
+  return { heroes, detectedSystem, warnings };
+}
+function createManualHero(name        , points        , maxTough = 9, maxPower = 3)       {
+  return {
+    id: nextId('hero'),
+    name: name.trim() || 'Nowy Bohater',
+    heroClass: 'Hero',
+    faction: '',
+    level: 1,
+    points: Math.max(25, points || 150),
+    xp: 0,
+    quality: '4+',
+    defense: '4+',
+    maxTough: Math.max(1, maxTough || 9),
+    currentWounds: 0,
+    maxPower: Math.max(0, maxPower || 3),
+    currentPower: Math.max(0, maxPower || 3),
+    str: '4+',
+    dex: '4+',
+    wil: '4+',
+    rules: `Tough(${Math.max(1, maxTough || 9)})`,
+    weapons: 'Hand Weapon (A3)',
+    consumables: [],
+    skills: [],
+    activated: false,
+    shaken: false,
+    unconscious: false,
+    conditions: [],
+  };
+}
+
+                                        
+                
+                                   
+                           
+                                     
+                     
+ 
+
+const COLLECTION_HEADER_REGEX = /^\+\+\s*(.+?)\s*\+\+$/;
+const EXPECTED_UNITS_REGEX = /\[(\d+)\s+Units?\]/i;
+const ENEMY_LINE_REGEX =
+  /^(?:(\d+)x\s+)?(.+?)\s+\[(\d+)\]\s+(Q\d+\+)\s+(D\d+\+)(?:\s*\|\s*(\d+)pts)?(?:\s*\|\s*(.*))?$/i;
+function parseEnemyCollection(rawText        )                        {
+  const warnings           = [];
+  const normalized = rawText.replace(/\r\n/g, '\n').trim();
+  const detectedSystem = detectSystemFromText(normalized);
+
+  if (!normalized) {
+    return {
+      title: 'Kolekcja Wrogów',
+      expectedUnitCount: null,
+      enemies: [],
+      detectedSystem: null,
+      warnings: ['Wklej kolekcję przeciwników z ArmyForge ([GFSQAI] lub [AOFQAI]).'],
+    };
+  }
+
+  const rawBlocks = normalized
+    .split(/\n\s*\n/)
+    .map((block) =>
+      block
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean),
+    )
+    .filter((lines) => lines.length > 0);
+
+  let title = 'Kolekcja Wrogów';
+  let expectedUnitCount                = null;
+  const unitBlocks             = [];
+
+  for (let i = 0; i < rawBlocks.length; i += 1) {
+    const block = rawBlocks[i];
+    const headerMatch = block[0].match(COLLECTION_HEADER_REGEX);
+    if (i === 0 && headerMatch) {
+      title = headerMatch[1].trim();
+      const countMatch = title.match(EXPECTED_UNITS_REGEX);
+      if (countMatch) {
+        expectedUnitCount = Number.parseInt(countMatch[1], 10);
+      }
+      if (block.length > 1) {
+        unitBlocks.push(block.slice(1));
+      }
+      continue;
+    }
+    unitBlocks.push(block);
+  }
+
+  const enemies                  = [];
+
+  for (const block of unitBlocks) {
+    const [firstLine, ...restLines] = block;
+    const weapons = restLines.join(', ');
+    const match = firstLine.match(ENEMY_LINE_REGEX);
+
+    if (match) {
+      const multiplier = match[1] ? Number.parseInt(match[1], 10) : 1;
+      const baseName = match[2].trim();
+      const modelCount = Number.parseInt(match[3], 10) || 1;
+      const quality = match[4].toUpperCase();
+      const defense = match[5].toUpperCase();
+      const points = match[6] ? Number.parseInt(match[6], 10) : 50;
+      const rules = (match[7] ?? '').trim();
+      const toughValue = extractToughValue(rules, 1);
+      const hasAmbush = /\bAmbush\b/i.test(rules);
+      const casterLevel = extractCasterLevel(rules);
+
+      const safeMult = Number.isFinite(multiplier) && multiplier > 0 ? multiplier : 1;
+      for (let i = 0; i < safeMult; i += 1) {
+        const name = safeMult > 1 ? `${baseName} #${i + 1}` : baseName;
+        enemies.push({
+          id: nextId('enemy'),
+          name,
+          modelCount,
+          quality,
+          defense,
+          points: Number.isFinite(points) && points > 0 ? points : 50,
+          rules,
+          weapons,
+          toughValue,
+          hasAmbush,
+          casterLevel,
+        });
+      }
+    } else {
+      warnings.push(`Pominięto nierozpoznany wpis: "${firstLine}"`);
+    }
+  }
+
+  if (expectedUnitCount !== null && enemies.length !== expectedUnitCount) {
+    warnings.push(
+      `Nagłówek wskazuje ${expectedUnitCount} jednostek, a rozpoznano ${enemies.length}.`,
+    );
+  }
+
+  return { title, expectedUnitCount, enemies, detectedSystem, warnings };
+}
+
+// --- engine.ts ---
+function rollDie(sides        , rng      = Math.random)         {
+  const raw = rng();
+  const clamped = Number.isFinite(raw) ? Math.min(Math.max(raw, 0), 0.999999999) : 0;
+  return Math.floor(clamped * sides) + 1;
+}
+function rollD3(rng      = Math.random)         {
+  return Math.ceil(rollDie(6, rng) / 2);
+}
+function pickRandom   (items              , rng      = Math.random)    {
+  return items[rollDie(items.length, rng) - 1];
+}
+function createInitialGameState(system              = 'star_quest')            {
+  return {
+    system,
+    phase: 'setup',
+    difficulty: 2,
+    heroes: [],
+    collectionTitle: '',
+    collection: [],
+    challengesConfig: {
+      bossFightsEnabled: true,
+      awarenessEnabled: false,
+      timeOfDayEnabled: false,
+      weatherEnabled: false,
+      randomEventsEnabled: true,
+    },
+    challenges: {
+      awareness: 'vigilant',
+      timeOfDay: 'day',
+      weather: 'good',
+      bossFightTriggered: false,
+      bossWaveCleared: false,
+      currentEvent: null,
+    },
+    heroCorner: { kind: 'corner', index: 1 },
+    primary: null,
+    secondary: null,
+    primaryCompletedThisRound: false,
+    searchTokens: [],
+    round: 1,
+    alertness: 0,
+    waveCount: 0,
+    enemies: [],
+    activeEnemyId: null,
+    lastCasterRoll: null,
+    log: [],
+  };
+}
+function getPartyTotalPoints(heroes        )         {
+  return heroes.reduce((sum, h) => sum + h.points, 0);
+}
+function getWaveBudget(
+  heroes        ,
+  difficulty                 ,
+  isBossWave = false,
+)         {
+  const base = Math.round(getPartyTotalPoints(heroes) * DIFFICULTY_INFO[difficulty].wavePercent);
+  return isBossWave ? base * 2 : base;
+}
+function getAvailableCollectionTemplates(
+  collection                 ,
+  activeEnemies               ,
+)                  {
+  const busyIds = new Set(activeEnemies.map((e) => e.templateId));
+  return collection.filter((tpl) => !busyIds.has(tpl.id));
+}
+function rollQuarterLocation(rng      = Math.random)                {
+  const r = rollDie(6, rng);
+  if (r <= 4) {
+    return { kind: 'quarter', index: r                 };
+  }
+  return { kind: 'pick_quarter' };
+}
+function rollCornerLocation(rng      = Math.random)                {
+  const r = rollDie(6, rng);
+  if (r <= 4) {
+    return { kind: 'corner', index: r                };
+  }
+  return { kind: 'pick_corner' };
+}
+function formatLocationLabel(loc               )         {
+  switch (loc.kind) {
+    case 'quarter':
+      return `Ćwiartka Q${loc.index}`;
+    case 'corner':
+      return `Narożnik C${loc.index}`;
+    case 'center':
+      return 'Środek stołu';
+    case 'pick_quarter':
+      return 'Wybierz ćwiartkę (5–6)';
+    case 'pick_corner':
+      return 'Wybierz narożnik (5–6)';
+  }
+}
+function draftWaveFromCollection(
+  available                 ,
+  budget        ,
+  waveNumber        ,
+  isSentries         ,
+  isBossWave         ,
+  rng      = Math.random,
+)                {
+  if (available.length === 0 || budget <= 0) {
+    return [];
+  }
+
+  // Shuffle a copy of available templates, then greedily pick fitting units
+  const shuffled = [...available];
+  for (let i = shuffled.length - 1; i > 0; i -= 1) {
+    const j = rollDie(i + 1, rng) - 1;
+    const tmp = shuffled[i];
+    shuffled[i] = shuffled[j];
+    shuffled[j] = tmp;
+  }
+
+  let bestCombo                  = [];
+  let bestSpent = 0;
+
+  // Run several randomized greedy passes to get close to the exact budget
+  const attempts = Math.min(12, Math.max(4, available.length));
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const pool = [...shuffled];
+    if (attempt > 0) {
+      for (let i = pool.length - 1; i > 0; i -= 1) {
+        const j = rollDie(i + 1, rng) - 1;
+        const tmp = pool[i];
+        pool[i] = pool[j];
+        pool[j] = tmp;
+      }
+    }
+
+    const picked                  = [];
+    let spent = 0;
+    for (const tpl of pool) {
+      if (spent + tpl.points <= budget) {
+        picked.push(tpl);
+        spent += tpl.points;
+      }
+    }
+
+    if (spent > bestSpent) {
+      bestSpent = spent;
+      bestCombo = picked;
+    }
+    if (bestSpent === budget) {
+      break;
+    }
+  }
+
+  // Fallback: if even the cheapest unit exceeds budget, pick the cheapest single unit
+  if (bestCombo.length === 0) {
+    const cheapest = [...available].sort((a, b) => a.points - b.points)[0];
+    if (cheapest) {
+      bestCombo = [cheapest];
+    }
+  }
+
+  return bestCombo.map((tpl) => {
+    const spawnLocation = isSentries ? rollQuarterLocation(rng) : rollCornerLocation(rng);
+    const ambushRoundsLeft = tpl.hasAmbush ? rollD3(rng) : 0;
+    return {
+      instanceId: nextId('inst'),
+      templateId: tpl.id,
+      name: tpl.name,
+      modelCount: tpl.modelCount,
+      quality: tpl.quality,
+      defense: tpl.defense,
+      points: tpl.points,
+      rules: tpl.rules,
+      weapons: tpl.weapons,
+      toughValue: tpl.toughValue,
+      casterLevel: tpl.casterLevel,
+      waveNumber,
+      isBossWave,
+      spawnLocation,
+      ambushRoundsLeft,
+      activity: 'ready',
+      shaken: false,
+      usedLimitedWeapons: [],
+    };
+  });
+}
+
+function buildPrimaryObjective(
+  roll        ,
+  heroCorner               ,
+  rng     ,
+)                        {
+  const tpl = PRIMARY_OBJECTIVES[roll - 1] ?? PRIMARY_OBJECTIVES[0];
+  const markers                        = [];
+
+  const quarterOrCenterPool                  = [
+    { kind: 'quarter', index: 1 },
+    { kind: 'quarter', index: 2 },
+    { kind: 'quarter', index: 3 },
+    { kind: 'quarter', index: 4 },
+    { kind: 'center' },
+  ];
+
+  const pickDistinct = (pool                 , count        )                  => {
+    const copy = [...pool];
+    const out                  = [];
+    for (let i = 0; i < count && copy.length > 0; i += 1) {
+      const idx = rollDie(copy.length, rng) - 1;
+      out.push(copy.splice(idx, 1)[0]);
+    }
+    return out;
+  };
+
+  if (roll === 1) {
+    markers.push({ id: nextId('obj'), label: 'AI Goal (Środek)', location: { kind: 'center' }, done: false });
+  } else if (roll === 2) {
+    const [loc] = pickDistinct(quarterOrCenterPool, 1);
+    markers.push({ id: nextId('obj'), label: 'Cel Target Defense', location: loc, done: false });
+  } else if (roll === 3) {
+    const cornerIdx = rollDie(4, rng)               ;
+    const loc                =
+      heroCorner.kind === 'corner' && heroCorner.index === cornerIdx
+        ? { kind: 'center' }
+        : { kind: 'corner', index: cornerIdx };
+    markers.push({ id: nextId('obj'), label: 'Ładunek Retrieval', location: loc, done: false });
+  } else if (roll === 4) {
+    const locs = pickDistinct(quarterOrCenterPool, 2);
+    locs.forEach((loc, idx) =>
+      markers.push({ id: nextId('obj'), label: `Ślad #${idx + 1}`, location: loc, done: false }),
+    );
+  } else if (roll === 5) {
+    const locs = pickDistinct(quarterOrCenterPool, 3);
+    locs.forEach((loc, idx) =>
+      markers.push({ id: nextId('obj'), label: `Strefa #${idx + 1}`, location: loc, done: false }),
+    );
+  } else if (roll === 6) {
+    const corners                = [1, 2, 3, 4];
+    const picked                = [];
+    for (let i = 0; i < 2; i += 1) {
+      const idx = rollDie(corners.length, rng) - 1;
+      picked.push(corners.splice(idx, 1)[0]);
+    }
+    picked.forEach((c, idx) => {
+      const loc                =
+        heroCorner.kind === 'corner' && heroCorner.index === c
+          ? { kind: 'center' }
+          : { kind: 'corner', index: c };
+      markers.push({ id: nextId('obj'), label: `Punkt dostawy #${idx + 1}`, location: loc, done: false });
+    });
+  }
+
+  return {
+    roll: tpl.roll,
+    code: tpl.code,
+    title: tpl.title,
+    statTest: tpl.statTest,
+    description: tpl.description,
+    aiGoalText: tpl.aiGoalText,
+    completed: false,
+    tokensCurrent: 0,
+    tokensTarget: tpl.tokensTarget,
+    markers,
+  };
+}
+function buildSecondaryObjective(
+  heroes        ,
+  rng      = Math.random,
+  forcedRoll         ,
+)                        {
+  const roll = forcedRoll ?? rollDie(6, rng);
+  const tpl = SECONDARY_OBJECTIVES[roll - 1] ?? SECONDARY_OBJECTIVES[0];
+  const livingHeroes = heroes.filter((h) => !h.unconscious);
+  const targetHero =
+    livingHeroes.length > 0
+      ? pickRandom(livingHeroes, rng)
+      : heroes.length > 0
+        ? pickRandom(heroes, rng)
+        : undefined;
+
+  const markers                        = [];
+  if (roll === 1 || roll === 2 || roll === 3) {
+    markers.push({ id: nextId('sobj'), label: `Cel ${tpl.code}`, location: { kind: 'center' }, done: false });
+  } else if (roll === 4) {
+    markers.push({
+      id: nextId('sobj'),
+      label: `Sabotage (najdalszy narożnik od ${targetHero?.name ?? 'Bohatera'})`,
+      location: { kind: 'pick_corner' },
+      done: false,
+    });
+  } else if (roll === 5) {
+    markers.push({
+      id: nextId('sobj'),
+      label: `Scavenge #1 (narożnik najbliżej ${targetHero?.name ?? 'Bohatera'})`,
+      location: { kind: 'pick_corner' },
+      done: false,
+    });
+    markers.push({
+      id: nextId('sobj'),
+      label: `Scavenge #2 (narożnik najbliżej ${targetHero?.name ?? 'Bohatera'})`,
+      location: { kind: 'pick_corner' },
+      done: false,
+    });
+  } else if (roll === 6) {
+    markers.push({
+      id: nextId('sobj'),
+      label: `Ewakuacja (najdalszy narożnik od ${targetHero?.name ?? 'Bohatera'})`,
+      location: { kind: 'pick_corner' },
+      done: false,
+    });
+  }
+
+  return {
+    roll: tpl.roll,
+    code: tpl.code,
+    title: tpl.title,
+    statTest: tpl.statTest,
+    description: tpl.description,
+    aiGoalText: tpl.aiGoalText,
+    completed: false,
+    tokensCurrent: 0,
+    tokensTarget: tpl.tokensTarget,
+    markers,
+    targetHeroName: targetHero?.name,
+  };
+}
+function generateSearchTokens(heroCount        , rng      = Math.random)                {
+  const total = rollD3(rng) + Math.max(1, heroCount);
+  const quarterCount = Math.ceil(total / 2);
+  const tokens                = [];
+
+  for (let i = 0; i < total; i += 1) {
+    const group                       = i < quarterCount ? 'quarter' : 'corner';
+    const location = group === 'quarter' ? rollQuarterLocation(rng) : rollCornerLocation(rng);
+    tokens.push({
+      id: nextId('tok'),
+      group,
+      location,
+      revealed: false,
+      collected: false,
+      resultText: null,
+    });
+  }
+
+  return tokens;
+}
+function rollHiddenTreasure(
+  system             ,
+  bonusRoll = 0,
+  rng      = Math.random,
+)         {
+  const roll = rollDie(6, rng) + bonusRoll;
+  const tbl = TREASURE_TABLES[system];
+
+  if (roll <= 2) {
+    const condRoll = rollDie(6, rng);
+    const condMap                         = {
+      1: 'Afflicted',
+      2: 'Diseased',
+      3: 'Impaired',
+      4: 'Crippled',
+      5: 'Brak efektu (5–6)',
+      6: 'Brak efektu (5–6)',
+    };
+    return `⚠️ Hazard (rzut ${roll}): Usuń token. Jeśli Bohater w 1" → ${condMap[condRoll]} (rzut ${condRoll}).`;
+  }
+
+  if (roll === 3) {
+    const sub = rollDie(6, rng);
+    const item = sub <= 3 ? tbl.pouchItems[0] : sub <= 5 ? tbl.pouchItems[1] : tbl.pouchItems[2];
+    return `🧪 ${tbl.pouchName} (rzut ${roll}/${sub}): 1x ${item}`;
+  }
+
+  if (roll === 4) {
+    const sub = rollDie(6, rng);
+    const item = sub <= 3 ? tbl.bagItems[0] : sub <= 5 ? tbl.bagItems[1] : tbl.bagItems[2];
+    return `💣 ${tbl.bagName} (rzut ${roll}/${sub}): 1x ${item}`;
+  }
+
+  if (roll === 5) {
+    const sub = rollDie(6, rng);
+    const item = sub <= 3 ? tbl.boxItems[0] : sub <= 5 ? tbl.boxItems[1] : tbl.boxItems[2];
+    return `🧰 ${tbl.boxName} (rzut ${roll}/${sub}): 1x ${item}`;
+  }
+
+  if (roll === 6) {
+    const sub = rollDie(6, rng);
+    const amount =
+      sub <= 3 ? tbl.stashAmounts[0] : sub <= 5 ? tbl.stashAmounts[1] : tbl.stashAmounts[2];
+    return `💰 ${tbl.stashName} (rzut ${roll}/${sub}): ${amount}`;
+  }
+
+  return `👑 Treasure Trove (rzut ${roll}+): Wybierz dowolne 2 przedmioty lub walutę z tabeli Skarbów!`;
+}
+function rollRandomEvent(
+  system             ,
+  heroes        ,
+  rng      = Math.random,
+)                    {
+  const d1 = rollDie(6, rng);
+  const d2 = rollDie(6, rng);
+  const code = `${d1}${d2}`;
+  const def = RANDOM_EVENTS.find((e) => e.code === code) ?? RANDOM_EVENTS[0];
+
+  const title = system === 'aof_quest' ? def.titleAof : def.titleSq;
+  const effect = system === 'aof_quest' && def.effectAof ? def.effectAof : def.effectSq;
+
+  const living = heroes.filter((h) => !h.unconscious);
+  const targetHeroName =
+    def.targetsHero && (living.length > 0 || heroes.length > 0)
+      ? pickRandom(living.length > 0 ? living : heroes, rng).name
+      : undefined;
+  const targetQuarter = def.targetsQuarter ? (rollDie(4, rng)                ) : undefined;
+
+  return {
+    code: def.code,
+    title,
+    effect,
+    targetHeroName,
+    targetQuarter,
+    modifierTag: def.modifierTag ?? 'none',
+  };
+}
+
+function rollAwareness(rng     )                 {
+  const r = rollDie(6, rng);
+  if (r === 1) return 'full_assault';
+  if (r <= 3) return 'alarmed';
+  return 'vigilant';
+}
+
+function rollTimeOfDay(rng     )                 {
+  const r = rollDie(6, rng);
+  if (r === 1) return 'dusk';
+  if (r === 2) return 'night';
+  if (r === 3) return 'dawn';
+  return 'day';
+}
+
+function rollWeather(rng     )               {
+  const r = rollDie(6, rng);
+  if (r === 1) return 'worsening';
+  if (r === 2) return 'bad';
+  if (r === 3) return 'improving';
+  return 'good';
+}
+function generateMissionPrep(state           , rng      = Math.random)            {
+  const heroCorner = rollCornerLocation(rng);
+  const primaryRoll = rollDie(6, rng);
+  const primary = buildPrimaryObjective(primaryRoll, heroCorner, rng);
+  const searchTokens = generateSearchTokens(state.heroes.length, rng);
+  const waveBudget = getWaveBudget(state.heroes, state.difficulty, false);
+  const sentries = draftWaveFromCollection(state.collection, waveBudget, 0, true, false, rng);
+
+  const awareness                 = state.challengesConfig.awarenessEnabled
+    ? rollAwareness(rng)
+    : 'vigilant';
+  const timeOfDay                 = state.challengesConfig.timeOfDayEnabled
+    ? rollTimeOfDay(rng)
+    : 'day';
+  const weather               = state.challengesConfig.weatherEnabled
+    ? rollWeather(rng)
+    : 'good';
+
+  const resetHeroes = state.heroes.map((h) => ({
+    ...h,
+    currentWounds: 0,
+    currentPower: h.maxPower,
+    activated: false,
+    shaken: false,
+    unconscious: false,
+    conditions: [],
+  }));
+
+  const sentriesPts = sentries.reduce((s, e) => s + e.points, 0);
+
+  return {
+    ...state,
+    phase: 'mission_prep',
+    heroes: resetHeroes,
+    heroCorner,
+    primary,
+    secondary: null,
+    primaryCompletedThisRound: false,
+    searchTokens,
+    round: 1,
+    alertness: 0,
+    waveCount: 0,
+    enemies: sentries,
+    activeEnemyId: null,
+    lastCasterRoll: null,
+    challenges: {
+      awareness,
+      timeOfDay,
+      weather,
+      bossFightTriggered: false,
+      bossWaveCleared: false,
+      currentEvent: null,
+    },
+    log: [
+      `Wygenerowano misję: ${primary.code} ${primary.title}. Sentries: ${sentries.length} szt. (${sentriesPts}/${waveBudget} pkt).`,
+    ],
+  };
+}
+function startMissionPlay(state           , rng      = Math.random)            {
+  const startEvent = state.challengesConfig.randomEventsEnabled
+    ? rollRandomEvent(state.system, state.heroes, rng)
+    : null;
+
+  const log = [...state.log, 'Start misji — Runda 1 (najpierw aktywują się Bohaterowie, potem AI).'];
+  if (startEvent) {
+    const extra = startEvent.targetHeroName
+      ? ` [Cel: ${startEvent.targetHeroName}]`
+      : startEvent.targetQuarter
+        ? ` [Ćwiartka Q${startEvent.targetQuarter}]`
+        : '';
+    log.push(`🎲 Random Event ${startEvent.code} — ${startEvent.title}${extra}: ${startEvent.effect}`);
+  }
+
+  return {
+    ...state,
+    phase: 'play',
+    round: 1,
+    challenges: {
+      ...state.challenges,
+      currentEvent: startEvent,
+    },
+    log: log.slice(-15),
+  };
+}
+function getCurrentAiGoal(state           )         {
+  if (state.challenges.bossFightTriggered) {
+    return 'Najbliższy przytomny Bohater (Boss Fight!)';
+  }
+  if (state.primary && !state.primary.completed) {
+    return `${state.primary.code}: ${state.primary.aiGoalText}`;
+  }
+  if (state.secondary && !state.secondary.completed) {
+    return `${state.secondary.code}: ${state.secondary.aiGoalText}`;
+  }
+  return 'Najbliższy przytomny Bohater (cele ukończone)';
+}
+function endMissionRound(state           , rng      = Math.random)            {
+  const nextRound = state.round + 1;
+  const log = [...state.log];
+
+  // 1. Secondary objective trigger if Primary was completed this round
+  let secondary = state.secondary;
+  let alertnessGain = 1;
+
+  if (state.primaryCompletedThisRound && !secondary) {
+    secondary = buildSecondaryObjective(state.heroes, rng);
+    alertnessGain = 3;
+    log.push(
+      `🎯 Cel główny ukończony! Wylosowano Secondary: ${secondary.code} ${secondary.title}. Alertness +3!`,
+    );
+  } else {
+    const enemiesOnTable = state.enemies.filter((e) => e.ambushRoundsLeft === 0).length;
+    alertnessGain = enemiesOnTable === 0 ? 2 : 1;
+  }
+
+  // 2. Awareness optional challenge roll
+  if (state.challengesConfig.awarenessEnabled && !state.challenges.bossFightTriggered) {
+    if (state.challenges.awareness === 'full_assault') {
+      const r = rollDie(6, rng);
+      if (r <= 2) {
+        alertnessGain += 1;
+        log.push(`🚨 ${AWARENESS_INFO.full_assault.label} (rzut ${r}): Alertness +1.`);
+      }
+    } else if (state.challenges.awareness === 'alarmed') {
+      const r = rollDie(6, rng);
+      if (r === 1) {
+        alertnessGain += 1;
+        log.push(`🚨 ${AWARENESS_INFO.alarmed.label} (rzut ${r}): Alertness +1.`);
+      }
+    }
+  }
+
+  let alertness = state.challenges.bossFightTriggered
+    ? state.alertness
+    : state.alertness + alertnessGain;
+  let waveCount = state.waveCount;
+  let enemies = state.enemies.map((e) => ({
+    ...e,
+    activity: 'ready'         ,
+  }));
+
+  // 3. Decrement Ambush counters for units waiting in reserve
+  const deployedAmbushNames           = [];
+  enemies = enemies.map((e) => {
+    if (e.ambushRoundsLeft > 0) {
+      const left = e.ambushRoundsLeft - 1;
+      if (left === 0) {
+        deployedAmbushNames.push(e.name);
+      }
+      return { ...e, ambushRoundsLeft: left };
+    }
+    return e;
+  });
+  if (deployedAmbushNames.length > 0) {
+    log.push(
+      `🪂 Ambush wchodzi na stół (w 6" od AI Goal): ${deployedAmbushNames.join(', ')}!`,
+    );
+  }
+
+  // 4. Reinforcements wave on Alertness >= 6 (unless Boss Fight already stopped reinforcements)
+  let timeOfDay = state.challenges.timeOfDay;
+  let weather = state.challenges.weather;
+  let currentEvent = state.challenges.currentEvent;
+
+  if (!state.challenges.bossFightTriggered && alertness >= 6) {
+    alertness = 0;
+    waveCount += 1;
+    const budget = getWaveBudget(state.heroes, state.difficulty, false);
+    const available = getAvailableCollectionTemplates(state.collection, enemies);
+    const newWave = draftWaveFromCollection(available, budget, waveCount, false, false, rng);
+    enemies = [...enemies, ...newWave];
+
+    const wavePts = newWave.reduce((s, e) => s + e.points, 0);
+    log.push(
+      `🔔 Alertness 6! Wchodzi Fala Posiłków #${waveCount}: ${newWave.length} szt. (${wavePts}/${budget} pkt).`,
+    );
+
+    if (state.challengesConfig.timeOfDayEnabled) {
+      const nextTod = TIME_OF_DAY_INFO[timeOfDay].next;
+      if (nextTod !== timeOfDay) {
+        timeOfDay = nextTod;
+        log.push(`🌗 Pora dnia zmienia się na: ${TIME_OF_DAY_INFO[timeOfDay].label}.`);
+      }
+    }
+    if (state.challengesConfig.weatherEnabled) {
+      const nextWeather = WEATHER_INFO[weather].next;
+      if (nextWeather !== weather) {
+        weather = nextWeather;
+        log.push(`🌧️ Pogoda zmienia się na: ${WEATHER_INFO[weather].label}.`);
+      }
+    }
+    if (state.challengesConfig.randomEventsEnabled) {
+      currentEvent = rollRandomEvent(state.system, state.heroes, rng);
+      const extra = currentEvent.targetHeroName
+        ? ` [Cel: ${currentEvent.targetHeroName}]`
+        : currentEvent.targetQuarter
+          ? ` [Ćwiartka Q${currentEvent.targetQuarter}]`
+          : '';
+      log.push(
+        `🎲 Random Event ${currentEvent.code} — ${currentEvent.title}${extra}: ${currentEvent.effect}`,
+      );
+    }
+  } else if (!state.challenges.bossFightTriggered) {
+    log.push(`Koniec Rundy ${state.round} → Runda ${nextRound} (Alertness: ${alertness}/6).`);
+  } else {
+    log.push(`Koniec Rundy ${state.round} → Runda ${nextRound} (Boss Fight — brak kolejnych fal).`);
+  }
+
+  const resetHeroes = state.heroes.map((h) => ({ ...h, activated: false }));
+
+  return {
+    ...state,
+    round: nextRound,
+    alertness,
+    waveCount,
+    secondary,
+    primaryCompletedThisRound: false,
+    enemies,
+    heroes: resetHeroes,
+    activeEnemyId: null,
+    lastCasterRoll: null,
+    challenges: {
+      ...state.challenges,
+      timeOfDay,
+      weather,
+      currentEvent,
+    },
+    log: log.slice(-15),
+  };
+}
+function triggerBossFight(state           , rng      = Math.random)            {
+  if (state.challenges.bossFightTriggered) return state;
+  const waveCount = state.waveCount + 1;
+  const budget = getWaveBudget(state.heroes, state.difficulty, true);
+  const available = getAvailableCollectionTemplates(state.collection, state.enemies);
+  const bossWave = draftWaveFromCollection(available, budget, waveCount, false, true, rng);
+  const pts = bossWave.reduce((s, e) => s + e.points, 0);
+
+  return {
+    ...state,
+    waveCount,
+    alertness: 0,
+    enemies: [...state.enemies, ...bossWave],
+    challenges: {
+      ...state.challenges,
+      bossFightTriggered: true,
+    },
+    log: [
+      ...state.log,
+      `💀 BOSS FIGHT! Wchodzi podwójna fala (${bossWave.length} szt., ${pts}/${budget} pkt). Brak dalszych posiłków!`,
+    ].slice(-15),
+  };
+}
+function revealSearchToken(
+  state           ,
+  tokenId        ,
+  rng      = Math.random,
+)            {
+  let resultMsg = '';
+  const searchTokens = state.searchTokens.map((tok) => {
+    if (tok.id !== tokenId || tok.revealed) return tok;
+    resultMsg = rollHiddenTreasure(state.system, 0, rng);
+    return { ...tok, revealed: true, resultText: resultMsg };
+  });
+
+  return {
+    ...state,
+    searchTokens,
+    log: resultMsg ? [...state.log, `🔍 Search Token: ${resultMsg}`].slice(-15) : state.log,
+  };
+}
+function drawRandomReadyEnemy(
+  enemies               ,
+  rng      = Math.random,
+)                     {
+  const onTableReady = enemies.filter((e) => e.ambushRoundsLeft === 0 && e.activity === 'ready');
+  if (onTableReady.length === 0) return null;
+  const normal = onTableReady.filter((e) => !e.shaken);
+  const pool = normal.length > 0 ? normal : onTableReady;
+  return pickRandom(pool, rng);
+}
+
+function scoreWeaponProfile(weaponsText        )   
+                      
+                     
+                   
+  {
+  const parts = splitTopLevelCommaList(weaponsText);
+  let rangedScore = 0;
+  let meleeScore = 0;
+  let maxRange = 0;
+
+  for (const part of parts) {
+    const rangeMatch = part.match(/(\d+)\s*"/);
+    const attacksMatch = part.match(/\bA(\d+)\b/i);
+    const apMatch = part.match(/\bAP\((\d+)\)/i);
+    const blastMatch = part.match(/\bBlast\((\d+)\)/i);
+    const deadlyMatch = part.match(/\bDeadly\((\d+)\)/i);
+    const isAssault = /\bAssault\b/i.test(part);
+
+    const attacks = attacksMatch ? Number.parseInt(attacksMatch[1], 10) : 1;
+    const apBonus = apMatch ? Number.parseInt(apMatch[1], 10) * 0.5 : 0;
+    const blastMult = blastMatch ? Math.min(2, Number.parseInt(blastMatch[1], 10) * 0.6) : 1;
+    const deadlyBonus = deadlyMatch ? Number.parseInt(deadlyMatch[1], 10) * 0.3 : 0;
+    const score = attacks * blastMult + apBonus + deadlyBonus;
+
+    if (rangeMatch) {
+      const rngVal = Number.parseInt(rangeMatch[1], 10);
+      if (rngVal > maxRange) maxRange = rngVal;
+      rangedScore += score;
+      if (isAssault) {
+        meleeScore += score;
+      }
+    } else {
+      meleeScore += score;
+    }
+  }
+
+  return { rangedScore, meleeScore, maxRange };
+}
+function buildAiActivationBriefing(
+  enemy             ,
+  state           ,
+)                       {
+  const isFast = /\bFast\b/i.test(enemy.rules);
+  const isSlow = /\bSlow\b/i.test(enemy.rules);
+  const isImmobile = /\bImmobile\b/i.test(enemy.rules);
+  const isIndirect = /\bIndirect\b/i.test(enemy.rules) || /\bIndirect\b/i.test(enemy.weapons);
+  const isFlying = /\bFlying\b/i.test(enemy.rules);
+  const isStrider = /\bStrider\b/i.test(enemy.rules);
+  const isVillain = /\bVillain\b/i.test(enemy.rules);
+
+  let advanceInches = isImmobile ? 0 : 6 + (isFast ? 2 : 0) - (isSlow ? 2 : 0);
+  let rushInches = isImmobile ? 0 : 12 + (isFast ? 4 : 0) - (isSlow ? 4 : 0);
+  let chargeInches = rushInches;
+
+  const activeModifiers           = [];
+
+  if (state.challenges.weather === 'bad') {
+    advanceInches = Math.floor(advanceInches / 2);
+    rushInches = Math.floor(rushInches / 2);
+    chargeInches = Math.floor(chargeInches / 2);
+    activeModifiers.push('🌧️ Zła pogoda (Bad): ruch skrócony o połowę, -1 do trafienia w walce wręcz.');
+  } else if (state.challenges.weather === 'improving') {
+    activeModifiers.push('🌦️ Pogoda (Improving): -1 do trafienia w walce wręcz.');
+  }
+
+  if (state.challenges.timeOfDay === 'night') {
+    activeModifiers.push('🌙 Noc (Night): LoS ograniczony do 12", -1 do trafienia w strzelaniu.');
+  } else if (state.challenges.timeOfDay === 'dawn') {
+    activeModifiers.push('🌅 Świt (Dawn): -1 do trafienia w strzelaniu.');
+  }
+
+  const ev = state.challenges.currentEvent;
+  if (ev && ev.modifierTag && ev.modifierTag !== 'none') {
+    activeModifiers.push(`🎲 Event ${ev.code} (${ev.title}): ${ev.effect}`);
+  }
+
+  const { rangedScore, meleeScore, maxRange } = scoreWeaponProfile(enemy.weapons);
+  const effectiveRange =
+    ev?.modifierTag === 'range-6' && maxRange > 0 ? Math.max(6, maxRange - 6) : maxRange;
+
+  let preferredStyle                                 = 'balanced';
+  let styleReason = '';
+
+  if (rangedScore === 0 && meleeScore > 0) {
+    preferredStyle = 'melee';
+    styleReason = `Brak broni strzeleckiej — zawsze preferuje SZARŻĘ (zasięg ${chargeInches}").`;
+  } else if (rangedScore > meleeScore * 1.2) {
+    preferredStyle = 'shoot';
+    styleReason = `Wyższy potencjał ogniowy (zasięg ${effectiveRange}") — preferuje STRZAŁ (Hold lub Advance ${advanceInches}"), chyba że szarża da więcej obrażeń.`;
+  } else if (meleeScore > rangedScore * 1.2) {
+    preferredStyle = 'melee';
+    styleReason = `Silniejszy w walce wręcz — preferuje SZARŻĘ (${chargeInches}"), jeśli dosięgnie Bohatera.`;
+  } else {
+    preferredStyle = 'balanced';
+    styleReason = `Wszechstronny (strzał ${effectiveRange}" vs szarża ${chargeInches}") — wybierz akcję zadającą więcej obrażeń.`;
+  }
+
+  const aiGoal = getCurrentAiGoal(state);
+  const steps           = [];
+
+  if (enemy.shaken) {
+    steps.push(
+      'Jednostka jest SHAKEN — marnuje pełną aktywację na bezczynność (nie rusza się, nie strzela, nie rzuca czarów) i na końcu zdejmuje status Shaken.',
+    );
+  } else if (isImmobile) {
+    steps.push(
+      'Jednostka ma Immobile — wykonuje wyłącznie Hold i strzela do najbliższego widocznego Bohatera w zasięgu.',
+    );
+  } else {
+    const losLimit = state.challenges.timeOfDay === 'night' ? '12" (Noc!)' : 'linii widzenia lub w 12" (nawet bez LoS)';
+    steps.push(`1. Czy jakikolwiek przytomny Bohater jest w ${losLimit}? Jeśli NIE → idź do kroku 3.`);
+    if (preferredStyle === 'melee') {
+      steps.push(
+        `2. Jeśli TAK: sprawdź czy dosięgnie najbliższego Bohatera szarżą (${chargeInches}") → SZARŻA (Charge ${chargeInches}"). Jeśli ma broń strzelecką i jest w zasięgu (${effectiveRange}"), a nie dosięga szarżą → Advance ${advanceInches}" i STRZAŁ. W przeciwnym razie → Rush ${rushInches}" do najbliższego Bohatera.`,
+      );
+    } else {
+      steps.push(
+        `2. Jeśli TAK: jeśli Bohater jest w zasięgu broni (${effectiveRange}") → Hold i STRZAŁ (lub Advance ${advanceInches}" żeby wejść w zasięg i strzelić). Jeśli szarża (${chargeInches}") zada wyraźnie więcej obrażeń → Charge ${chargeInches}". Jeśli nikt nie jest w zasięgu → Rush ${rushInches}" do najbliższego Bohatera.`,
+      );
+    }
+    steps.push(
+      `3. Brak Bohaterów w zasięgu wykrycia: czy jednostka jest w 3" od AI Goal (${aiGoal})? TAK → Pomiń aktywację. NIE → Rush ${rushInches}" do AI Goal.`,
+    );
+  }
+
+  const specialReminders           = [];
+  if (enemy.toughValue >= 9) {
+    specialReminders.push('Tough(9+): nie staje się Shaken — zamiast tego otrzymuje D3 ran!');
+  }
+  if (isIndirect) {
+    specialReminders.push('Indirect: przy Hold strzela bez linii widzenia i ignoruje Cover od Sight Blockers.');
+  }
+  if (isFlying) {
+    specialReminders.push('Flying: ignoruje trudny/niebezpieczny teren i przelatuje nad modelami.');
+  } else if (isStrider) {
+    specialReminders.push('Strider: ignoruje Difficult Terrain.');
+  }
+  if (isVillain) {
+    specialReminders.push('Villain: sojusznicy AI w 6" używają jego Quality do Morale (o ile nie Shaken).');
+  }
+  if (/\bLimited\b/i.test(enemy.weapons)) {
+    specialReminders.push('Posiada broń Limited (raz na misję) — odhacz checkbox po użyciu!');
+  }
+
+  return {
+    enemyId: enemy.instanceId,
+    advanceInches,
+    rushInches,
+    chargeInches,
+    isImmobile,
+    isShaken: enemy.shaken,
+    cannotBeShakenTough9: enemy.toughValue >= 9,
+    preferredStyle,
+    styleReason,
+    steps,
+    aiGoal,
+    activeModifiers,
+    specialReminders,
+    casterLevel: enemy.casterLevel,
+  };
+}
+function adjustHeroWounds(heroes        , heroId        , delta        )         {
+  return heroes.map((h) => {
+    if (h.id !== heroId) return h;
+    const nextWounds = Math.max(0, Math.min(h.maxTough, h.currentWounds + delta));
+    const unconscious = nextWounds >= h.maxTough;
+    return { ...h, currentWounds: nextWounds, unconscious };
+  });
+}
+function adjustHeroPower(heroes        , heroId        , delta        )         {
+  return heroes.map((h) => {
+    if (h.id !== heroId) return h;
+    const nextPower = Math.max(0, Math.min(h.maxPower + 6, h.currentPower + delta));
+    return { ...h, currentPower: nextPower };
+  });
+}
+function restHero(heroes        , heroId        )         {
+  return heroes.map((h) =>
+    h.id === heroId ? { ...h, currentPower: h.maxPower, activated: true } : h,
+  );
+}
+function reviveHero(heroes        , heroId        )         {
+  return heroes.map((h) => {
+    if (h.id !== heroId) return h;
+    const restoredWounds = Math.max(0, h.maxTough - 3);
+    return { ...h, currentWounds: restoredWounds, unconscious: false };
+  });
+}
+function toggleHeroCondition(
+  heroes        ,
+  heroId        ,
+  cond                 ,
+)         {
+  return heroes.map((h) => {
+    if (h.id !== heroId) return h;
+    const has = h.conditions.includes(cond);
+    return {
+      ...h,
+      conditions: has ? h.conditions.filter((c) => c !== cond) : [...h.conditions, cond],
+    };
+  });
+}
+function adjustHeroConsumable(
+  heroes        ,
+  heroId        ,
+  consumableId        ,
+  delta        ,
+)         {
+  return heroes.map((h) => {
+    if (h.id !== heroId) return h;
+    const next = h.consumables
+      .map((c) => (c.id === consumableId ? { ...c, count: c.count + delta } : c))
+      .filter((c) => c.count > 0);
+    return { ...h, consumables: next };
+  });
+}
+function toggleEnemyLimitedWeapon(
+  enemies               ,
+  instanceId        ,
+  weaponKey        ,
+)                {
+  return enemies.map((e) => {
+    if (e.instanceId !== instanceId) return e;
+    const exists = e.usedLimitedWeapons.includes(weaponKey);
+    return {
+      ...e,
+      usedLimitedWeapons: exists
+        ? e.usedLimitedWeapons.filter((k) => k !== weaponKey)
+        : [...e.usedLimitedWeapons, weaponKey],
+    };
+  });
+}
+
+// --- storage.ts ---
+const STATE_KEY = 'opr_quest_ai_state_v1';
+const HERO_PRESETS_KEY = 'opr_quest_ai_hero_presets_v1';
+const COLLECTION_PRESETS_KEY = 'opr_quest_ai_collection_presets_v1';
+
+function safeStorage()                 {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+function saveGameState(state           )       {
+  const storage = safeStorage();
+  if (!storage) return;
+  try {
+    storage.setItem(STATE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore quota errors
+  }
+}
+function loadGameState()                   {
+  const storage = safeStorage();
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(STATE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw)             ;
+    if (!parsed || typeof parsed !== 'object' || !parsed.system || !parsed.phase) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+function clearSavedGameState()       {
+  const storage = safeStorage();
+  if (!storage) return;
+  try {
+    storage.removeItem(STATE_KEY);
+  } catch {
+    // ignore
+  }
+}
+function loadHeroPresets()                    {
+  const storage = safeStorage();
+  if (!storage) return [];
+  try {
+    const raw = storage.getItem(HERO_PRESETS_KEY);
+    return raw ? (JSON.parse(raw)                     ) : [];
+  } catch {
+    return [];
+  }
+}
+function saveHeroPreset(preset                 )                    {
+  const list = loadHeroPresets().filter((p) => p.id !== preset.id && p.name !== preset.name);
+  const next = [preset, ...list].slice(0, 12);
+  const storage = safeStorage();
+  if (storage) {
+    try {
+      storage.setItem(HERO_PRESETS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }
+  return next;
+}
+function deleteHeroPreset(id        )                    {
+  const next = loadHeroPresets().filter((p) => p.id !== id);
+  const storage = safeStorage();
+  if (storage) {
+    try {
+      storage.setItem(HERO_PRESETS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }
+  return next;
+}
+function loadCollectionPresets()                          {
+  const storage = safeStorage();
+  if (!storage) return [];
+  try {
+    const raw = storage.getItem(COLLECTION_PRESETS_KEY);
+    return raw ? (JSON.parse(raw)                           ) : [];
+  } catch {
+    return [];
+  }
+}
+function saveCollectionPreset(preset                       )                          {
+  const list = loadCollectionPresets().filter(
+    (p) => p.id !== preset.id && p.name !== preset.name,
+  );
+  const next = [preset, ...list].slice(0, 12);
+  const storage = safeStorage();
+  if (storage) {
+    try {
+      storage.setItem(COLLECTION_PRESETS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }
+  return next;
+}
+function deleteCollectionPreset(id        )                          {
+  const next = loadCollectionPresets().filter((p) => p.id !== id);
+  const storage = safeStorage();
+  if (storage) {
+    try {
+      storage.setItem(COLLECTION_PRESETS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }
+  return next;
+}
+
+// --- ui-helpers.ts ---
+function escapeHtml(text        )         {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+function renderRuleToken(rawToken        , extraClass = '')         {
+  const tip = lookupRuleDescription(rawToken);
+  const safe = escapeHtml(rawToken);
+  if (!tip) {
+    return extraClass ? `<span class="${extraClass}">${safe}</span>` : safe;
+  }
+  const cls = extraClass ? `${extraClass} rule-tip-trigger` : 'rule-tip-trigger';
+  return `<span class="${cls}" tabindex="0" data-rule-token="${escapeHtml(rawToken)}">${safe}</span>`;
+}
+function renderRulesWithTips(rulesText        )         {
+  return splitTopLevelCommaList(rulesText)
+    .map((tok) => renderRuleToken(tok))
+    .join(', ');
+}
+function isLimitedWeapon(weaponText        )          {
+  return /\bLimited\b/i.test(weaponText);
+}
+function renderWeaponsWithTips(
+  weaponsText        ,
+  limitedCtx                                          ,
+)         {
+  const weapons = splitTopLevelCommaList(weaponsText);
+  return weapons
+    .map((weapon, idx) => {
+      const openIdx = weapon.indexOf('(');
+      const closeIdx = weapon.lastIndexOf(')');
+      let rendered        ;
+      if (openIdx === -1 || closeIdx <= openIdx) {
+        rendered = escapeHtml(weapon);
+      } else {
+        const prefix = weapon.slice(0, openIdx + 1);
+        const inner = weapon.slice(openIdx + 1, closeIdx);
+        const suffix = weapon.slice(closeIdx);
+        const innerHtml = splitTopLevelCommaList(inner)
+          .map((part) => renderRuleToken(part))
+          .join(', ');
+        rendered = `${escapeHtml(prefix)}${innerHtml}${escapeHtml(suffix)}`;
+      }
+
+      if (!limitedCtx || !isLimitedWeapon(weapon)) {
+        return rendered;
+      }
+
+      const key = `0:${idx}`;
+      const isUsed = limitedCtx.usedKeys.includes(key);
+      const badge = isUsed ? '<span class="limited-used-badge">Użyta</span>' : '';
+      return `<label class="limited-weapon-toggle ${isUsed ? 'is-used' : ''}" title="Oznacz broń Limited jako zużytą w tej misji"><input type="checkbox" data-toggle-limited-enemy="${escapeHtml(limitedCtx.enemyId)}" data-limited-key="${key}" ${isUsed ? 'checked' : ''} /><span class="limited-weapon-text">${rendered}</span>${badge}</label>`;
+    })
+    .join(', ');
+}
+function renderHeader(state           )         {
+  const sys = SYSTEM_LABELS[state.system];
+  const steps = [
+    { id: 'setup', label: '1. Drużyna i Kolekcja' },
+    { id: 'mission_prep', label: '2. Generator Misji' },
+    { id: 'play', label: '3. Rozgrywka' },
+  ]         ;
+
+  const order = { setup: 0, mission_prep: 1, play: 2 };
+  const curIdx = order[state.phase];
+
+  const pills = steps
+    .map((s, idx) => {
+      const cls =
+        idx === curIdx
+          ? 'step-pill is-current'
+          : idx < curIdx
+            ? 'step-pill is-done'
+            : 'step-pill';
+      return `<span class="${cls}">${escapeHtml(s.label)}</span>`;
+    })
+    .join('');
+
+  return `
+    <header class="app-header">
+      <div class="app-brand">
+        <h1>OPR Quest AI Controller</h1>
+        <span class="subtitle">${escapeHtml(sys.name)}</span>
+      </div>
+      <div class="actions-group">
+        <div class="system-switcher" role="group" aria-label="System gry">
+          <button type="button" class="lang-btn ${state.system === 'star_quest' ? 'is-active' : ''}" data-action="set-system" data-system="star_quest">🚀 Star Quest</button>
+          <button type="button" class="lang-btn ${state.system === 'aof_quest' ? 'is-active' : ''}" data-action="set-system" data-system="aof_quest">⚔️ AOF: Quest</button>
+        </div>
+        <nav class="stepper">${pills}</nav>
+      </div>
+    </header>
+  `;
+}
+
+function matchesLocation(loc               , kind                                 , index         )          {
+  if (loc.kind !== kind) return false;
+  if (kind === 'center') return true;
+  return 'index' in loc && loc.index === index;
+}
+function renderBoardMap(state           , interactiveTokens = false)         {
+  const quarters                 = [1, 2, 3, 4];
+  const corners                = [1, 2, 3, 4];
+
+  const allMarkers = [
+    ...(state.primary ? state.primary.markers.map((m) => ({ ...m, tag: state.primary .code, isPrimary: true })) : []),
+    ...(state.secondary ? state.secondary.markers.map((m) => ({ ...m, tag: state.secondary .code, isPrimary: false })) : []),
+  ];
+
+  const renderCellBadges = (kind                                 , idx         )         => {
+    const chips           = [];
+
+    if (kind === 'corner' && matchesLocation(state.heroCorner, 'corner', idx)) {
+      chips.push('<span class="map-chip chip-hero">🛡️ Start Bohaterów</span>');
+    }
+
+    for (const m of allMarkers) {
+      if (matchesLocation(m.location, kind, idx)) {
+        chips.push(
+          `<span class="map-chip ${m.isPrimary ? 'chip-primary' : 'chip-secondary'} ${m.done ? 'is-done' : ''}">🎯 ${escapeHtml(m.label)}</span>`,
+        );
+      }
+    }
+
+    for (const tok of state.searchTokens) {
+      if (matchesLocation(tok.location, kind, idx)) {
+        if (interactiveTokens && !tok.revealed) {
+          chips.push(
+            `<button type="button" class="map-chip chip-token is-clickable" data-action="reveal-token" data-token-id="${tok.id}" title="Kliknij, aby odkryć Search Token">🔍 Token</button>`,
+          );
+        } else if (tok.revealed) {
+          chips.push(
+            `<span class="map-chip chip-token is-revealed" title="${escapeHtml(tok.resultText ?? '')}">✓ Odkryty</span>`,
+          );
+        } else {
+          chips.push('<span class="map-chip chip-token">🔍 Token</span>');
+        }
+      }
+    }
+
+    const spawnedHere = state.enemies.filter(
+      (e) => e.ambushRoundsLeft === 0 && matchesLocation(e.spawnLocation, kind, idx),
+    );
+    if (spawnedHere.length > 0) {
+      const label =
+        spawnedHere.length <= 2
+          ? spawnedHere.map((e) => e.name).join(', ')
+          : `${spawnedHere.length} wrogów`;
+      chips.push(`<span class="map-chip chip-enemy">👾 ${escapeHtml(label)}</span>`);
+    }
+
+    if (
+      state.challenges.currentEvent?.targetQuarter !== undefined &&
+      kind === 'quarter' &&
+      state.challenges.currentEvent.targetQuarter === idx
+    ) {
+      chips.push(
+        `<span class="map-chip chip-event">⚡ ${escapeHtml(state.challenges.currentEvent.title)}</span>`,
+      );
+    }
+
+    return chips.join('');
+  };
+
+  const cornerHtml = (c             ) => `
+    <div class="board-corner corner-${c}">
+      <div class="board-corner-title">C${c}</div>
+      <div class="board-chips">${renderCellBadges('corner', c)}</div>
+    </div>
+  `;
+
+  const quarterHtml = (q              ) => `
+    <div class="board-quarter">
+      <div class="board-quarter-title">Ćwiartka Q${q}</div>
+      <div class="board-chips">${renderCellBadges('quarter', q)}</div>
+    </div>
+  `;
+
+  const pickTokens = state.searchTokens.filter(
+    (t) => t.location.kind === 'pick_quarter' || t.location.kind === 'pick_corner',
+  );
+  const pickEnemies = state.enemies.filter(
+    (e) =>
+      e.ambushRoundsLeft === 0 &&
+      (e.spawnLocation.kind === 'pick_quarter' || e.spawnLocation.kind === 'pick_corner'),
+  );
+  const pickHero =
+    state.heroCorner.kind === 'pick_corner'
+      ? '<span class="map-chip chip-hero">🛡️ Start Bohaterów: wybierasz narożnik (5–6)</span>'
+      : '';
+
+  const pickBarItems           = [];
+  if (pickHero) pickBarItems.push(pickHero);
+  for (const tok of pickTokens) {
+    const locTxt = formatLocationLabel(tok.location);
+    if (interactiveTokens && !tok.revealed) {
+      pickBarItems.push(
+        `<button type="button" class="map-chip chip-token is-clickable" data-action="reveal-token" data-token-id="${tok.id}">🔍 Token (${escapeHtml(locTxt)})</button>`,
+      );
+    } else if (tok.revealed) {
+      pickBarItems.push(`<span class="map-chip chip-token is-revealed">✓ Odkryty (${escapeHtml(locTxt)})</span>`);
+    } else {
+      pickBarItems.push(`<span class="map-chip chip-token">🔍 Token (${escapeHtml(locTxt)})</span>`);
+    }
+  }
+  for (const e of pickEnemies) {
+    pickBarItems.push(
+      `<span class="map-chip chip-enemy">👾 ${escapeHtml(e.name)} (${escapeHtml(formatLocationLabel(e.spawnLocation))})</span>`,
+    );
+  }
+
+  return `
+    <div class="board-wrapper">
+      <div class="board-corners-row">
+        ${cornerHtml(corners[0])}
+        ${cornerHtml(corners[1])}
+      </div>
+      <div class="board-grid">
+        ${quarterHtml(quarters[0])}
+        ${quarterHtml(quarters[1])}
+        ${quarterHtml(quarters[2])}
+        ${quarterHtml(quarters[3])}
+        <div class="board-center-badge">
+          <div class="board-center-title">ŚRODEK STOŁU</div>
+          <div class="board-chips">${renderCellBadges('center')}</div>
+        </div>
+      </div>
+      <div class="board-corners-row">
+        ${cornerHtml(corners[2])}
+        ${cornerHtml(corners[3])}
+      </div>
+      ${
+        pickBarItems.length > 0
+          ? `<div class="board-pick-bar"><span class="verify-meta">Rzuty 5–6 (wybierasz na stole):</span> ${pickBarItems.join('')}</div>`
+          : ''
+      }
+    </div>
+  `;
+}
+
+let tooltipEl                        = null;
+
+function ensureTooltipEl()                 {
+  if (!tooltipEl) {
+    tooltipEl = document.createElement('div');
+    tooltipEl.id = 'rule-tooltip';
+    tooltipEl.className = 'rule-tooltip';
+    tooltipEl.hidden = true;
+    document.body.appendChild(tooltipEl);
+  }
+  return tooltipEl;
+}
+function showRuleTooltip(trigger             )       {
+  const token = trigger.getAttribute('data-rule-token');
+  if (!token) return;
+  const resolved = lookupRuleDescription(token);
+  if (!resolved) return;
+
+  const el = ensureTooltipEl();
+  el.innerHTML = `
+    <div class="rule-tooltip-title">${escapeHtml(resolved.title)}</div>
+    <div class="rule-tooltip-desc">${escapeHtml(resolved.description)}</div>
+  `;
+  el.hidden = false;
+
+  const rect = trigger.getBoundingClientRect();
+  const tipRect = el.getBoundingClientRect();
+  const margin = 10;
+
+  let left = rect.left + rect.width / 2 - tipRect.width / 2;
+  left = Math.max(margin, Math.min(left, window.innerWidth - tipRect.width - margin));
+  let top = rect.top - tipRect.height - 8;
+  if (top < margin) top = rect.bottom + 8;
+
+  el.style.left = `${Math.round(left)}px`;
+  el.style.top = `${Math.round(top)}px`;
+}
+function hideRuleTooltip()       {
+  if (tooltipEl) tooltipEl.hidden = true;
+}
+function attachTooltipEvents()       {
+  document.addEventListener('mouseover', (e) => {
+    const trigger = (e.target                      )?.closest             ('[data-rule-token]');
+    if (trigger) showRuleTooltip(trigger);
+  });
+  document.addEventListener('mouseout', (e) => {
+    if ((e.target                      )?.closest             ('[data-rule-token]')) {
+      hideRuleTooltip();
+    }
+  });
+  document.addEventListener('focusin', (e) => {
+    const trigger = (e.target                      )?.closest             ('[data-rule-token]');
+    if (trigger) showRuleTooltip(trigger);
+  });
+  document.addEventListener('focusout', (e) => {
+    if ((e.target                      )?.closest             ('[data-rule-token]')) {
+      hideRuleTooltip();
+    }
+  });
+  window.addEventListener('scroll', hideRuleTooltip, true);
+}
+
+// --- ui-setup.ts ---
+function renderSetupPhase(state           , drafts             )         {
+  const partyPts = getPartyTotalPoints(state.heroes);
+  const waveBudget = getWaveBudget(state.heroes, state.difficulty, false);
+  const collectionPts = state.collection.reduce((s, e) => s + e.points, 0);
+  const canGenerate = state.heroes.length > 0 && state.collection.length > 0;
+
+  const heroPresetsHtml =
+    drafts.heroPresets.length > 0
+      ? `<div class="preset-bar"><span class="verify-meta">Zapisane drużyny:</span>${drafts.heroPresets
+          .map(
+            (p) =>
+              `<span class="preset-chip"><button type="button" class="preset-load" data-action="load-hero-preset" data-preset-id="${p.id}">${escapeHtml(p.name)}</button><button type="button" class="preset-del" data-action="delete-hero-preset" data-preset-id="${p.id}" title="Usuń">×</button></span>`,
+          )
+          .join('')}</div>`
+      : '';
+
+  const colPresetsHtml =
+    drafts.collectionPresets.length > 0
+      ? `<div class="preset-bar"><span class="verify-meta">Zapisane kolekcje:</span>${drafts.collectionPresets
+          .map(
+            (p) =>
+              `<span class="preset-chip"><button type="button" class="preset-load" data-action="load-collection-preset" data-preset-id="${p.id}">${escapeHtml(p.name)}</button><button type="button" class="preset-del" data-action="delete-collection-preset" data-preset-id="${p.id}" title="Usuń">×</button></span>`,
+          )
+          .join('')}</div>`
+      : '';
+
+  const heroesListHtml =
+    state.heroes.length === 0
+      ? '<div class="zone-empty">Brak wczytanych Bohaterów. Wklej eksport z ArmyForge powyżej lub dodaj ręcznie.</div>'
+      : `<div class="setup-mini-list">${state.heroes
+          .map(
+            (h) => `
+            <div class="setup-mini-row">
+              <div>
+                <strong>${escapeHtml(h.name)}</strong>
+                <span class="verify-meta">Lvl ${h.level} • ${h.points} pkt • Q${h.quality} D${h.defense} Tou ${h.maxTough} Pow ${h.maxPower} • Str ${h.str} Dex ${h.dex} Wil ${h.wil}</span>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" data-action="remove-hero" data-hero-id="${h.id}">Usuń</button>
+            </div>`,
+          )
+          .join('')}</div>`;
+
+  const collectionListHtml =
+    state.collection.length === 0
+      ? '<div class="zone-empty">Brak wczytanej kolekcji wrogów. Wklej listę [GFSQAI] lub [AOFQAI] z ArmyForge.</div>'
+      : `<div class="setup-summary-bar">
+          <span>Wczytano: <strong>${state.collection.length} jednostek</strong> (łącznie <strong>${collectionPts} pkt</strong>) — ${escapeHtml(state.collectionTitle)}</span>
+          <button type="button" class="btn btn-danger btn-sm" data-action="clear-collection">Wyczyść kolekcję</button>
+        </div>
+        <details class="rules-details">
+          <summary>Pokaż wszystkie modele w kolekcji (${state.collection.length})</summary>
+          <div class="setup-mini-list" style="margin-top:8px">
+            ${state.collection
+              .map(
+                (e) =>
+                  `<div class="setup-mini-row"><span><strong>${escapeHtml(e.name)}</strong> [${e.modelCount}] ${e.quality} ${e.defense} • <strong>${e.points} pkt</strong></span><span class="verify-meta">${escapeHtml(e.rules)}</span></div>`,
+              )
+              .join('')}
+          </div>
+        </details>`;
+
+  const diffOptions = ([1, 2, 3, 4]                     )
+    .map(
+      (d) =>
+        `<option value="${d}" ${state.difficulty === d ? 'selected' : ''}>${escapeHtml(DIFFICULTY_INFO[d].name)}</option>`,
+    )
+    .join('');
+
+  return `
+    <div class="setup-two-col">
+      <section class="panel">
+        <div class="actions-row" style="margin-bottom:8px">
+          <h2>1. Drużyna Bohaterów (2–4)</h2>
+          <div class="actions-group">
+            <button type="button" class="btn btn-sm" data-action="load-sample-heroes">Wklej przykład</button>
+          </div>
+        </div>
+        <p class="helper-text">Wklej jednego lub kilku Bohaterów z ArmyForge (jeden pod drugim). Parser wczyta Qua/Def/Tou/Pow, Str/Dex/Wil, punkty, Consumables i Skills.</p>
+        ${heroPresetsHtml}
+        <textarea id="hero-draft-input" class="roster-textarea compact-textarea" placeholder="++ Watcher of the Sacred Flame - Sentinel (Blessed Sisters) [GFSQ 250pts] [Lvl 4] ++&#10;...">${escapeHtml(drafts.heroDraft)}</textarea>
+        ${drafts.heroWarning ? `<div class="alert alert-warning" style="margin-top:8px">${escapeHtml(drafts.heroWarning)}</div>` : ''}
+        <div class="actions-row" style="margin-top:10px">
+          <div class="actions-group">
+            <button type="button" class="btn btn-primary" data-action="parse-heroes">Wczytaj Bohaterów</button>
+            <button type="button" class="btn btn-sm" data-action="save-hero-preset" ${state.heroes.length === 0 ? 'disabled' : ''}>💾 Zapisz drużynę</button>
+          </div>
+          <span class="stat-chip">Drużyna: <strong>${state.heroes.length}</strong> • <strong>${partyPts} pkt</strong></span>
+        </div>
+        <div style="margin-top:12px">${heroesListHtml}</div>
+        <div class="add-hero-inline">
+          <input type="text" id="manual-hero-name" placeholder="Dodaj ręcznie: imię" />
+          <input type="number" id="manual-hero-pts" value="150" min="25" step="5" title="Punkty" />
+          <button type="button" class="btn btn-sm" data-action="add-manual-hero">+ Dodaj</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="actions-row" style="margin-bottom:8px">
+          <h2>2. Kolekcja Wrogów AI</h2>
+          <div class="actions-group">
+            <button type="button" class="btn btn-sm" data-action="load-sample-collection">Wklej przykład (Greenskins)</button>
+          </div>
+        </div>
+        <p class="helper-text">Wklej całą swoją kolekcję modeli z ArmyForge ([GFSQAI] lub [AOFQAI]). Apka sama wylosuje fale z wolnych modeli, a zniszczone wrócą do puli.</p>
+        ${colPresetsHtml}
+        <textarea id="collection-draft-input" class="roster-textarea compact-textarea" placeholder="++ Greenskins QUEST - Goblins (v3.6.1), Orcs (v3.6.1) [AOFQAI 945pts] [18 Units] ++&#10;...">${escapeHtml(drafts.collectionDraft)}</textarea>
+        ${drafts.collectionWarning ? `<div class="alert alert-warning" style="margin-top:8px">${escapeHtml(drafts.collectionWarning)}</div>` : ''}
+        <div class="actions-row" style="margin-top:10px">
+          <div class="actions-group">
+            <button type="button" class="btn btn-primary" data-action="parse-collection">Wczytaj Kolekcję</button>
+            <button type="button" class="btn btn-sm" data-action="save-collection-preset" ${state.collection.length === 0 ? 'disabled' : ''}>💾 Zapisz kolekcję</button>
+          </div>
+          <span class="stat-chip">Fala (${Math.round(DIFFICULTY_INFO[state.difficulty].wavePercent * 100)}%): <strong>${waveBudget} pkt</strong></span>
+        </div>
+        <div style="margin-top:12px">${collectionListHtml}</div>
+      </section>
+    </div>
+
+    <section class="panel" style="margin-top:16px">
+      <h2>3. Poziom trudności i Opcjonalne Wyzwania (Campaign Builder)</h2>
+      <div class="options-grid">
+        <div>
+          <label class="verify-meta" for="difficulty-select" style="display:block;margin-bottom:6px">Poziom trudności (rozmiar fali % punktów Bohaterów):</label>
+          <select id="difficulty-select" data-change-difficulty style="width:100%">
+            ${diffOptions}
+          </select>
+          <p class="helper-text" style="margin-top:6px;margin-bottom:0">
+            Budżet 1 fali: <strong>${waveBudget} pkt</strong> (Boss Fight: <strong>${waveBudget * 2} pkt</strong>). Zalecana kolekcja: min. 2–3 pełne fale (${waveBudget * 2}–${waveBudget * 3} pkt).
+          </p>
+        </div>
+        <div class="challenges-checkboxes">
+          <label class="checkbox-label">
+            <input type="checkbox" data-toggle-challenge="randomEventsEnabled" ${state.challengesConfig.randomEventsEnabled ? 'checked' : ''} />
+            <span>Random Events (11–66 na starcie misji i przy każdych Posiłkach)</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" data-toggle-challenge="bossFightsEnabled" ${state.challengesConfig.bossFightsEnabled ? 'checked' : ''} />
+            <span>Boss Fights (opcjonalna podwójna fala po ukończeniu celów)</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" data-toggle-challenge="awarenessEnabled" ${state.challengesConfig.awarenessEnabled ? 'checked' : ''} />
+            <span>Awareness (Full Assault / Alarmed / Vigilant — szybszy Alertness)</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" data-toggle-challenge="timeOfDayEnabled" ${state.challengesConfig.timeOfDayEnabled ? 'checked' : ''} />
+            <span>Time of Day (Dusk → Night → Dawn → Day przy Posiłkach)</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" data-toggle-challenge="weatherEnabled" ${state.challengesConfig.weatherEnabled ? 'checked' : ''} />
+            <span>Weather (Worsening → Bad → Improving → Good przy Posiłkach)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="actions-row" style="margin-top:16px">
+        <span class="verify-meta">Autozapis w przeglądarce jest aktywny — możesz wrócić do misji w dowolnym momencie.</span>
+        <button type="button" class="btn btn-success btn-lg" data-action="generate-mission" ${canGenerate ? '' : 'disabled'}>
+          🎲 Wygeneruj Misję →
+        </button>
+      </div>
+    </section>
+  `;
+}
+function renderMissionPrepPhase(state           )         {
+  const waveBudget = getWaveBudget(state.heroes, state.difficulty, false);
+  const sentriesPts = state.enemies.reduce((s, e) => s + e.points, 0);
+  const primary = state.primary;
+
+  const sentriesRows = state.enemies
+    .map(
+      (e) => `
+      <div class="sentry-row">
+        <div>
+          <strong>${escapeHtml(e.name)}</strong> [${e.modelCount}] ${e.quality} ${e.defense} • <strong>${e.points} pkt</strong>
+          ${e.ambushRoundsLeft > 0 ? `<span class="badge badge-shaken">🪂 Ambush (za ${e.ambushRoundsLeft} rund)</span>` : ''}
+          <div class="profile-weapons">${renderWeaponsWithTips(e.weapons)}</div>
+        </div>
+        <span class="badge badge-role">${escapeHtml(formatLocationLabel(e.spawnLocation))}</span>
+      </div>`,
+    )
+    .join('');
+
+  const challengesBadges           = [];
+  if (state.challengesConfig.awarenessEnabled) {
+    challengesBadges.push(`🚨 Awareness: <strong>${escapeHtml(AWARENESS_INFO[state.challenges.awareness].label)}</strong>`);
+  }
+  if (state.challengesConfig.timeOfDayEnabled) {
+    challengesBadges.push(`🌗 Pora dnia: <strong>${escapeHtml(TIME_OF_DAY_INFO[state.challenges.timeOfDay].label)}</strong>`);
+  }
+  if (state.challengesConfig.weatherEnabled) {
+    challengesBadges.push(`🌧️ Pogoda: <strong>${escapeHtml(WEATHER_INFO[state.challenges.weather].label)}</strong>`);
+  }
+
+  return `
+    <div class="control-bar">
+      <div class="actions-group">
+        <button type="button" class="btn" data-action="back-to-setup">← Wróć do ustawień</button>
+        <button type="button" class="btn" data-action="reroll-mission">🎲 Przelosuj całą misję</button>
+        <button type="button" class="btn" data-action="reroll-sentries">👾 Przelosuj tylko Sentries</button>
+      </div>
+      <button type="button" class="btn btn-success btn-lg" data-action="start-mission">
+        Rozpocznij Misję (Runda 1) →
+      </button>
+    </div>
+
+    <div class="prep-grid">
+      <section class="panel">
+        <h2>🎯 Cel Główny: ${primary ? escapeHtml(`${primary.code} — ${primary.title}`) : '—'}</h2>
+        ${primary ? `<p class="helper-text" style="margin-bottom:10px">${escapeHtml(primary.description)}</p>` : ''}
+        <div class="tactical-note" style="margin-bottom:12px">
+          <div><strong>AI Goal:</strong> ${primary ? escapeHtml(primary.aiGoalText) : '—'}</div>
+          <div><strong>Start Bohaterów:</strong> ${escapeHtml(formatLocationLabel(state.heroCorner))} (w 6" od narożnika)</div>
+          <div><strong>Search Tokens:</strong> ${state.searchTokens.length} szt. (po równo ćwiartki i narożniki)</div>
+          ${challengesBadges.length > 0 ? `<div style="margin-top:6px">${challengesBadges.join(' • ')}</div>` : ''}
+        </div>
+        <h3>Mapa rozstawienia (Ćwiartki Q1–Q4, Narożniki C1–C4)</h3>
+        ${renderBoardMap(state, false)}
+      </section>
+
+      <section class="panel">
+        <div class="actions-row" style="margin-bottom:10px">
+          <h2>👾 Sentries — Fala startowa</h2>
+          <span class="stat-chip"><strong>${sentriesPts} / ${waveBudget} pkt</strong> (${state.enemies.length} szt.)</span>
+        </div>
+        <p class="helper-text">Rozstaw Sentries na środku wskazanej ćwiartki (na 5–6 sam wybierasz ćwiartkę). Jednostki z <strong>Ambush</strong> czekają w rezerwie.</p>
+        <div class="sentries-list">${sentriesRows || '<div class="zone-empty">Brak wylosowanych jednostek.</div>'}</div>
+      </section>
+    </div>
+  `;
+}
+
+// --- ui-play.ts ---
+const STATUS_CONDITIONS                                                = [
+  { id: 'afflicted', label: 'Afflicted' },
+  { id: 'crippled', label: 'Crippled' },
+  { id: 'diseased', label: 'Diseased' },
+  { id: 'impaired', label: 'Impaired' },
+];
+
+function renderObjectiveCard(obj                       , kind                         )         {
+  const isPrimary = kind === 'primary';
+  const titlePrefix = isPrimary ? 'Cel Główny' : 'Cel Poboczny (Secondary)';
+  const tokenHtml =
+    obj.tokensTarget > 0
+      ? `
+        <div class="obj-tokens-bar">
+          <span>Tokeny celu: <strong>${obj.tokensCurrent} / ${obj.tokensTarget}</strong></span>
+          <div class="actions-group">
+            <button type="button" class="btn btn-sm" data-action="obj-token-delta" data-obj-kind="${kind}" data-delta="-1">-</button>
+            <button type="button" class="btn btn-sm btn-primary" data-action="obj-token-delta" data-obj-kind="${kind}" data-delta="1">+1 Token</button>
+          </div>
+        </div>
+      `
+      : '';
+
+  return `
+    <article class="mission-card ${obj.completed ? 'is-completed' : ''}">
+      <div class="mission-card-top">
+        <span class="mission-name">${isPrimary ? '🎯' : '⭐'} ${escapeHtml(titlePrefix)}: ${escapeHtml(obj.code)} — ${escapeHtml(obj.title)}</span>
+        <span class="badge ${obj.completed ? 'badge-activated' : 'badge-role'}">Test: ${obj.statTest}</span>
+      </div>
+      ${obj.targetHeroName ? `<div class="verify-meta" style="margin-bottom:4px">Wylosowany Bohater: <strong>${escapeHtml(obj.targetHeroName)}</strong></div>` : ''}
+      <div class="mission-condition">${escapeHtml(obj.description)}</div>
+      ${tokenHtml}
+      <div class="actions-row" style="margin-top:8px">
+        <span class="verify-meta"><strong>AI Goal:</strong> ${escapeHtml(obj.aiGoalText)}</span>
+        <button type="button" class="btn btn-sm ${obj.completed ? '' : 'btn-success'}" data-action="toggle-obj-complete" data-obj-kind="${kind}">
+          ${obj.completed ? '✓ Ukończony (cofnij)' : '✓ Oznacz ukończony'}
+        </button>
+      </div>
+    </article>
+  `;
+}
+
+function renderActiveEnemyBriefing(state           )         {
+  if (!state.activeEnemyId) {
+    const readyCount = state.enemies.filter(
+      (e) => e.ambushRoundsLeft === 0 && e.activity === 'ready',
+    ).length;
+    return `
+      <div class="alert alert-info actions-row">
+        <span>
+          <strong>Kolej AI:</strong> Kliknij <strong>Aktywuj</strong> na jednostce najbliższej Bohaterowi (zasady oficjalne) lub kliknij <strong>🎲 Losuj następnego AI</strong> (${readyCount} gotowych).
+          <br /><span class="verify-meta">Aktualny AI Goal: <strong>${escapeHtml(getCurrentAiGoal(state))}</strong></span>
+        </span>
+      </div>
+    `;
+  }
+
+  const enemy = state.enemies.find((e) => e.instanceId === state.activeEnemyId);
+  if (!enemy) return '';
+
+  const brief = buildAiActivationBriefing(enemy, state);
+  const styleBadge =
+    brief.preferredStyle === 'melee'
+      ? '<span class="badge badge-destroyed">⚔️ Preferuje SZARŻĘ</span>'
+      : brief.preferredStyle === 'shoot'
+        ? '<span class="badge badge-role">🎯 Preferuje STRZAŁ</span>'
+        : '<span class="badge badge-active">⚖️ Strzał / Szarża</span>';
+
+  const casterHtml =
+    brief.casterLevel !== null
+      ? `
+        <div class="caster-roll-box">
+          <button type="button" class="btn btn-sm" data-action="roll-enemy-spell" data-enemy-id="${enemy.instanceId}">
+            🎲 Losuj czar AI (1–6, Caster ${brief.casterLevel})
+          </button>
+          ${
+            state.lastCasterRoll && state.lastCasterRoll.enemyId === enemy.instanceId
+              ? `<span class="caster-roll-result">Wylosowano czar #${state.lastCasterRoll.spellNum} — AI wydaje wszystkie tokeny na rzut (4+). Jeśli brak celu, nie rzuca.</span>`
+              : ''
+          }
+        </div>
+      `
+      : '';
+
+  const modifiersHtml =
+    brief.activeModifiers.length > 0
+      ? `<div class="challenge-callout">${brief.activeModifiers.map((m) => escapeHtml(m)).join('<br />')}</div>`
+      : '';
+
+  const remindersHtml =
+    brief.specialReminders.length > 0
+      ? `<div class="tactical-note" style="margin-top:8px"><strong>Uwagi specjalne:</strong> ${brief.specialReminders.map((r) => escapeHtml(r)).join(' • ')}</div>`
+      : '';
+
+  return `
+    <section class="active-banner">
+      <div class="active-banner-header">
+        <div class="active-banner-main">
+          <span class="active-banner-label">Aktywna jednostka AI • ${enemy.isBossWave ? '💀 Boss Wave' : enemy.waveNumber === 0 ? 'Sentries' : `Fala #${enemy.waveNumber}`}</span>
+          <span class="active-banner-title">${escapeHtml(enemy.name)} [${enemy.modelCount}] ${enemy.quality} ${enemy.defense} (Tou ${enemy.toughValue})</span>
+          <span class="active-banner-weapons">${renderWeaponsWithTips(enemy.weapons, { enemyId: enemy.instanceId, usedKeys: enemy.usedLimitedWeapons })}</span>
+        </div>
+        <div class="actions-group">
+          ${styleBadge}
+          ${enemy.shaken ? '<span class="badge badge-shaken">⚠ SHAKEN</span>' : ''}
+          <button type="button" class="btn btn-success" data-action="finish-enemy-activation" data-enemy-id="${enemy.instanceId}">
+            ${enemy.shaken ? '✓ Zdejmij Shaken i zakończ' : '✓ Zakończ aktywację'}
+          </button>
+        </div>
+      </div>
+
+      ${modifiersHtml}
+      ${casterHtml}
+
+      <div class="tactical-grid">
+        <div class="tactical-box">
+          <h4>Zasięgi i profil decyzji</h4>
+          <div class="range-pills">
+            <span class="stat-chip">Advance: <strong>${brief.advanceInches}"</strong></span>
+            <span class="stat-chip">Rush: <strong>${brief.rushInches}"</strong></span>
+            <span class="stat-chip">Charge: <strong>${brief.chargeInches}"</strong></span>
+          </div>
+          <p class="helper-text" style="margin:8px 0 0">${escapeHtml(brief.styleReason)}</p>
+          ${remindersHtml}
+        </div>
+        <div class="tactical-box">
+          <h4>Drzewko AI (AI Goal: ${escapeHtml(brief.aiGoal)})</h4>
+          <ol class="tactical-list">
+            ${brief.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}
+          </ol>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderHeroCard(hero      )         {
+  const hpLeft = Math.max(0, hero.maxTough - hero.currentWounds);
+  const hpPct = Math.round((hpLeft / Math.max(1, hero.maxTough)) * 100);
+  const hpClass = hero.unconscious ? 'is-down' : hpLeft <= Math.floor(hero.maxTough / 2) ? 'is-low' : '';
+
+  const condButtons = STATUS_CONDITIONS.map((c) => {
+    const active = hero.conditions.includes(c.id);
+    return `<button type="button" class="cond-pill ${active ? 'is-active' : ''}" data-action="toggle-hero-condition" data-hero-id="${hero.id}" data-condition="${c.id}" title="${escapeHtml(c.label)}">${renderRuleToken(c.label)}</button>`;
+  }).join('');
+
+  const consumablesHtml =
+    hero.consumables.length > 0
+      ? `<div class="hero-subrow"><strong>Przedmioty:</strong> ${hero.consumables
+          .map(
+            (c) =>
+              `<span class="cons-chip">${c.count}x ${escapeHtml(c.name)} <button type="button" class="vp-btn" data-action="hero-cons-delta" data-hero-id="${hero.id}" data-cons-id="${c.id}" data-delta="-1" title="Użyj 1x">-</button><button type="button" class="vp-btn" data-action="hero-cons-delta" data-hero-id="${hero.id}" data-cons-id="${c.id}" data-delta="1" title="Dodaj 1x">+</button></span>`,
+          )
+          .join('')}</div>`
+      : '';
+
+  const skillsHtml =
+    hero.skills.length > 0
+      ? `<div class="hero-subrow"><strong>Skills:</strong> ${hero.skills.map((s) => `<span class="tag-pill">${escapeHtml(s)}</span>`).join('')}</div>`
+      : '';
+
+  return `
+    <article class="hero-card ${hero.unconscious ? 'is-unconscious' : ''} ${hero.activated ? 'is-activated' : ''}">
+      <div class="unit-card-top">
+        <div>
+          <span class="unit-name">${escapeHtml(hero.name)}</span>
+          <span class="verify-meta">${hero.heroClass ? `${escapeHtml(hero.heroClass)} • ` : ''}Lvl ${hero.level} • ${hero.points} pkt</span>
+        </div>
+        <div class="unit-badges">
+          ${hero.unconscious ? '<span class="badge badge-destroyed">💀 Unconscious</span>' : ''}
+          ${hero.shaken ? '<span class="badge badge-shaken">⚠ Shaken</span>' : ''}
+          <button type="button" class="btn btn-sm ${hero.activated ? 'btn-success' : ''}" data-action="toggle-hero-activated" data-hero-id="${hero.id}">
+            ${hero.activated ? '✓ Aktywowany' : 'Gotowy'}
+          </button>
+        </div>
+      </div>
+
+      <div class="hero-stats-strip">
+        <span>Qua <strong>${escapeHtml(hero.quality)}</strong></span>
+        <span>Def <strong>${escapeHtml(hero.defense)}</strong></span>
+        <span>Str <strong>${escapeHtml(hero.str)}</strong></span>
+        <span>Dex <strong>${escapeHtml(hero.dex)}</strong></span>
+        <span>Wil <strong>${escapeHtml(hero.wil)}</strong></span>
+      </div>
+
+      <div class="hero-meters">
+        <div class="meter-box">
+          <div class="meter-top">
+            <span>❤️ HP: <strong>${hpLeft} / ${hero.maxTough}</strong></span>
+            <div class="actions-group">
+              <button type="button" class="vp-btn" data-action="hero-wounds" data-hero-id="${hero.id}" data-delta="1" title="Zadaj 1 ranę">-1 HP</button>
+              <button type="button" class="vp-btn" data-action="hero-wounds" data-hero-id="${hero.id}" data-delta="-1" title="Ulecz 1 ranę">+1 HP</button>
+            </div>
+          </div>
+          <div class="meter-bar"><div class="meter-fill ${hpClass}" style="width:${hpPct}%"></div></div>
+        </div>
+
+        <div class="meter-box">
+          <div class="meter-top">
+            <span>⚡ Power: <strong>${hero.currentPower} / ${hero.maxPower}</strong></span>
+            <div class="actions-group">
+              <button type="button" class="vp-btn" data-action="hero-power" data-hero-id="${hero.id}" data-delta="-1">-</button>
+              <button type="button" class="vp-btn" data-action="hero-power" data-hero-id="${hero.id}" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="actions-group" style="margin-top:4px">
+            <button type="button" class="btn btn-sm" data-action="hero-rest" data-hero-id="${hero.id}" title="Odnawia pełny Power, ale kończy aktywację">💤 Rest</button>
+            <button type="button" class="btn btn-sm" data-action="hero-power" data-hero-id="${hero.id}" data-delta="-3" title="Dodatkowa akcja za 3 Power">⚡ -3 Akcja</button>
+            ${
+              hero.unconscious
+                ? `<button type="button" class="btn btn-sm btn-success" data-action="hero-revive" data-hero-id="${hero.id}" title="Wskrzesza z 3 HP (wymaga 3 Power od sojusznika w 3&quot;)">🩹 Revive (+3 HP)</button>`
+                : `<button type="button" class="btn btn-sm ${hero.shaken ? 'btn-morale-shaken' : ''}" data-action="toggle-hero-shaken" data-hero-id="${hero.id}">Shaken</button>`
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-conditions">${condButtons}</div>
+      ${hero.weapons ? `<div class="profile-weapons" style="margin-top:4px">${renderWeaponsWithTips(hero.weapons)}</div>` : ''}
+      ${consumablesHtml}
+      ${skillsHtml}
+      ${
+        hero.rules
+          ? `<details class="rules-details"><summary>Zasady specjalne</summary><div class="rules-body">${renderRulesWithTips(hero.rules)}</div></details>`
+          : ''
+      }
+    </article>
+  `;
+}
+
+function renderEnemyCard(enemy             , isActive         )         {
+  const isAmbush = enemy.ambushRoundsLeft > 0;
+  const stateCls = isActive
+    ? 'state-active'
+    : enemy.activity === 'activated'
+      ? 'state-activated'
+      : 'state-ready';
+
+  return `
+    <article class="unit-card ${stateCls}">
+      <div class="unit-card-top">
+        <div>
+          <span class="unit-name">${escapeHtml(enemy.name)}</span>
+          <span class="verify-meta">[${enemy.modelCount}] ${enemy.quality} ${enemy.defense} • Tou ${enemy.toughValue} • ${enemy.points} pkt</span>
+        </div>
+        <div class="unit-badges">
+          <span class="badge badge-role">${enemy.isBossWave ? '💀 Boss' : enemy.waveNumber === 0 ? 'Sentry' : `Fala #${enemy.waveNumber}`}</span>
+          ${isAmbush ? `<span class="badge badge-shaken">🪂 Ambush (${enemy.ambushRoundsLeft}r)</span>` : ''}
+          ${enemy.shaken ? '<span class="badge badge-shaken">⚠ Shaken</span>' : ''}
+        </div>
+      </div>
+
+      <div class="verify-meta">Wejście: <strong>${escapeHtml(formatLocationLabel(enemy.spawnLocation))}</strong></div>
+      <div class="profile-weapons">${renderWeaponsWithTips(enemy.weapons, { enemyId: enemy.instanceId, usedKeys: enemy.usedLimitedWeapons })}</div>
+      ${
+        enemy.rules
+          ? `<details class="rules-details"><summary>Zasady specjalne</summary><div class="rules-body">${renderRulesWithTips(enemy.rules)}</div></details>`
+          : ''
+      }
+
+      <div class="unit-controls">
+        <div class="unit-controls-left">
+          ${
+            isAmbush
+              ? `<button type="button" class="btn btn-sm btn-primary" data-action="deploy-ambush-now" data-enemy-id="${enemy.instanceId}">⬇ Wystaw teraz</button>`
+              : `<button type="button" class="btn btn-sm ${isActive ? 'btn-success' : 'btn-primary'}" data-action="activate-enemy" data-enemy-id="${enemy.instanceId}">
+                  ${isActive ? '● Aktywny' : enemy.activity === 'activated' ? '↺ Aktywuj ponownie' : '▶ Aktywuj'}
+                </button>`
+          }
+          ${
+            enemy.toughValue >= 9
+              ? '<span class="verify-meta" title="Tough 9+ nie może być Shaken — bierze D3 ran">Tou 9+ (bez Shaken)</span>'
+              : `<button type="button" class="btn btn-sm ${enemy.shaken ? 'btn-morale-shaken' : ''}" data-action="toggle-enemy-shaken" data-enemy-id="${enemy.instanceId}">Shaken</button>`
+          }
+        </div>
+        <button type="button" class="btn btn-danger btn-sm" data-action="destroy-enemy" data-enemy-id="${enemy.instanceId}" title="Usuń ze stołu — figurka wraca do puli kolekcji">
+          ☠ Zniszcz
+        </button>
+      </div>
+    </article>
+  `;
+}
+function renderPlayPhase(state           , canUndo         )         {
+  const onTable = state.enemies.filter((e) => e.ambushRoundsLeft === 0);
+  const inAmbush = state.enemies.filter((e) => e.ambushRoundsLeft > 0);
+  const readyAi = onTable.filter((e) => e.activity === 'ready').length;
+  const freePoolCount = getAvailableCollectionTemplates(state.collection, state.enemies).length;
+  const sys = SYSTEM_LABELS[state.system];
+  const diff = DIFFICULTY_INFO[state.difficulty];
+
+  const canBossFight =
+    state.challengesConfig.bossFightsEnabled &&
+    !state.challenges.bossFightTriggered &&
+    state.primary?.completed &&
+    (!state.secondary || state.secondary.completed);
+
+  const rewardPay = `${diff.hazardPayMultiplier}${sys.currencyUnit}`;
+  const rewardPrimaryXp = state.difficulty * 2;
+  const rewardSecondaryXp = state.difficulty;
+
+  const envPills           = [];
+  if (state.challengesConfig.awarenessEnabled) {
+    envPills.push(`<span class="stat-chip">🚨 ${escapeHtml(AWARENESS_INFO[state.challenges.awareness].label)}</span>`);
+  }
+  if (state.challengesConfig.timeOfDayEnabled) {
+    envPills.push(`<span class="stat-chip">🌗 ${escapeHtml(TIME_OF_DAY_INFO[state.challenges.timeOfDay].label)}</span>`);
+  }
+  if (state.challengesConfig.weatherEnabled) {
+    envPills.push(`<span class="stat-chip">🌧️ ${escapeHtml(WEATHER_INFO[state.challenges.weather].label)}</span>`);
+  }
+
+  const eventBanner = state.challenges.currentEvent
+    ? `
+      <div class="doctrine-banner">
+        <div>
+          <span class="doctrine-label">🎲 Random Event #${escapeHtml(state.challenges.currentEvent.code)}:</span>
+          <strong>${escapeHtml(state.challenges.currentEvent.title)}</strong>
+          ${state.challenges.currentEvent.targetHeroName ? `<span class="badge badge-active">Cel: ${escapeHtml(state.challenges.currentEvent.targetHeroName)}</span>` : ''}
+          ${state.challenges.currentEvent.targetQuarter ? `<span class="badge badge-role">Ćwiartka Q${state.challenges.currentEvent.targetQuarter}</span>` : ''}
+          — <span>${escapeHtml(state.challenges.currentEvent.effect)}</span>
+        </div>
+        <button type="button" class="btn btn-sm" data-action="reroll-event">🎲 Nowy Event</button>
+      </div>
+    `
+    : '';
+
+  const revealedTokens = state.searchTokens.filter((t) => t.revealed && t.resultText);
+
+  return `
+    <div class="control-bar">
+      <div class="actions-group">
+        <span class="round-badge">Runda ${state.round}</span>
+        <div class="alertness-box" title="Na 6 wchodzi fala Posiłków (Reinforcements)">
+          <span>🚨 Alertness: <strong>${state.alertness} / 6</strong></span>
+          <button type="button" class="vp-btn" data-action="alertness-delta" data-delta="-1">-</button>
+          <button type="button" class="vp-btn" data-action="alertness-delta" data-delta="1">+</button>
+        </div>
+        <span class="stat-chip">AI na stole: <strong>${onTable.length}</strong> (gotowe: ${readyAi})</span>
+        <span class="stat-chip">Wolne w kolekcji: <strong>${freePoolCount}</strong></span>
+        ${envPills.join('')}
+      </div>
+      <div class="actions-group">
+        <button type="button" class="btn btn-primary" data-action="draw-random-ai" ${readyAi === 0 ? 'disabled' : ''}>
+          🎲 Losuj następnego AI
+        </button>
+        <button type="button" class="btn btn-success btn-lg" data-action="end-round">
+          Zakończ rundę →
+        </button>
+        <button type="button" class="btn btn-sm" data-action="undo" ${canUndo ? '' : 'disabled'}>↶ Cofnij</button>
+        <button type="button" class="btn btn-danger btn-sm" data-action="new-mission">Nowa misja</button>
+      </div>
+    </div>
+
+    ${eventBanner}
+
+    <section class="missions-panel">
+      <div class="missions-header">
+        <div class="missions-title">
+          <span>Cele Misji i Nagrody</span>
+          <span class="zone-count">Hazard Pay: ${rewardPay} • Primary: +${rewardPrimaryXp} XP • Secondary: +${rewardSecondaryXp} XP</span>
+        </div>
+        <div class="actions-group">
+          ${
+            state.primary?.completed && !state.secondary
+              ? '<button type="button" class="btn btn-sm btn-primary" data-action="roll-secondary-now">⭐ Wylosuj Secondary teraz</button>'
+              : ''
+          }
+          ${
+            canBossFight
+              ? '<button type="button" class="btn btn-sm btn-danger" data-action="trigger-boss-fight">💀 Uruchom Boss Fight (2× fala)</button>'
+              : ''
+          }
+          <button type="button" class="btn btn-sm" data-action="spawn-wave-now" ${state.challenges.bossFightTriggered ? 'disabled' : ''}>
+            + Przyzwij falę Posiłków
+          </button>
+        </div>
+      </div>
+      <div class="objectives-pair">
+        ${state.primary ? renderObjectiveCard(state.primary, 'primary') : ''}
+        ${
+          state.secondary
+            ? renderObjectiveCard(state.secondary, 'secondary')
+            : `<article class="mission-card is-placeholder">
+                <div class="mission-name">⭐ Cel Poboczny (Secondary)</div>
+                <div class="mission-condition">Pojawi się automatycznie na końcu rundy, w której ukończycie Cel Główny (Alertness wzrośnie wtedy o +3).</div>
+              </article>`
+        }
+      </div>
+    </section>
+
+    ${renderActiveEnemyBriefing(state)}
+
+    <div class="play-main-grid">
+      <section class="panel">
+        <div class="actions-row" style="margin-bottom:10px">
+          <h2>🛡️ Drużyna Bohaterów (${state.heroes.length})</h2>
+          <span class="verify-meta">Najpierw aktywują się wszyscy Bohaterowie</span>
+        </div>
+        <div class="heroes-list">
+          ${state.heroes.map((h) => renderHeroCard(h)).join('')}
+        </div>
+
+        <h3 style="margin-top:16px">🗺️ Mapa Stołu 2×2 (kliknij 🔍 Token, aby odkryć skarb)</h3>
+        ${renderBoardMap(state, true)}
+        ${
+          revealedTokens.length > 0
+            ? `<div class="revealed-tokens-list">${revealedTokens
+                .map((t) => `<div class="revealed-item">${escapeHtml(t.resultText ?? '')}</div>`)
+                .join('')}</div>`
+            : ''
+        }
+      </section>
+
+      <section class="panel">
+        <div class="actions-row" style="margin-bottom:10px">
+          <h2>👾 Przeciwnicy AI na stole (${onTable.length})</h2>
+          <span class="verify-meta">Aktywacja: od najbliższego Bohaterowi (lub 🎲 Losuj)</span>
+        </div>
+        <div class="unit-list">
+          ${
+            onTable.length === 0
+              ? '<div class="zone-empty">Brak wrogów na stole! Na końcu rundy Alertness wzrośnie o +2.</div>'
+              : onTable.map((e) => renderEnemyCard(e, e.instanceId === state.activeEnemyId)).join('')
+          }
+        </div>
+
+        ${
+          inAmbush.length > 0
+            ? `<h3 style="margin-top:16px">🪂 Rezerwa Ambush (${inAmbush.length})</h3>
+               <div class="unit-list">${inAmbush.map((e) => renderEnemyCard(e, false)).join('')}</div>`
+            : ''
+        }
+
+        ${
+          state.log.length > 0
+            ? `<details class="rules-details" style="margin-top:14px" open>
+                <summary>📜 Dziennik misji (ostatnie zdarzenia)</summary>
+                <div class="log-list">
+                  ${[...state.log]
+                    .reverse()
+                    .slice(0, 8)
+                    .map((line) => `<div class="log-line">${escapeHtml(line)}</div>`)
+                    .join('')}
+                </div>
+              </details>`
+            : ''
+        }
+      </section>
+    </div>
+  `;
+}
+
+// --- app.ts ---
+const SAMPLE_HEROES = `++ Watcher of the Sacred Flame - Sentinel (Blessed Sisters) [GFSQ 250pts] [Lvl 4] ++
+
+Watcher of the Sacred Flame | Qua 3+ Def 6+ Tou 10 Pow 3 | Str 5+ Dex 6+ Wil 4+ | 250pts | 12XP | Tough(10), Devout, Enhanced Devout, Sentinel Meditation
+Burst Shotgun (12", A4, AP(1)), Procession Sword (A3, AP(1), Purge)
+Consumables: 1x Curing Kit, 1x Med Kit, 1x Power Injector
+Skills: Healing Touch, Battle Rest
+
+++ Ironclad Vanguard - Fighter (Battle Brothers) [GFSQ 225pts] [Lvl 3] ++
+
+Ironclad Vanguard | Qua 3+ Def 3+ Tou 9 Pow 3 | Str 3+ Dex 5+ Wil 4+ | 225pts | 8XP | Tough(9), Fearless
+Heavy Rifle (18", A2, AP(1)), Energy Sword (A3, Rending)
+Consumables: 1x Med Kit, 1x Stun Grenade
+Skills: Shield Bash, Hold the Line`;
+
+const SAMPLE_COLLECTION = `++ Greenskins QUEST - Goblins (v3.6.1), Orcs (v3.6.1) [AOFQAI 945pts] [18 Units] ++
+
+Goblin Leader [1] Q5+ D5+ | 95pts | Hero, Tough(9), Mischievous, Strider
+Dual Hand Weapons (A12)
+
+3x Warrior [1] Q5+ D6+ | 25pts | Mischievous, Tough(3), Strider
+Hand Weapon (A3, Parry(1))
+
+3x Shooter [1] Q5+ D6+ | 45pts | Mischievous, Tough(3), Strider
+Shortbow (18", A6), Strike (A3)
+
+Orc Leader [1] Q5+ D6+ | 95pts | Hero, Tough(9), Ferocious, Defense(+1)
+Dual Hand Weapons (A12)
+
+3x Iron Warrior [1] Q5+ D5+ | 30pts | Ferocious, Tough(3)
+Hand Weapon (A3, Parry(1))
+
+Shaman [1] Q5+ D6+ | 50pts | Caster Group(1), Mischievous, Tough(3), Strider
+Shaman Wand (9", A3, Assault, Unstoppable)
+
+3x Bone Warrior [1] Q5+ D6+ | 40pts | Strider, Ferocious, Tough(3)
+Dual Hand Weapons (A6)
+
+Nasty Assassin [1] Q5+ D6+ | 75pts | Stealth, Good Fighter, Mischievous, Tough(3), Strider
+Poison Daggers (A9, Shred)
+
+Troll [1] Q4+ D4+ | 150pts | Regeneration, Tough(9), Mischievous, Furious
+Throw Rocks (12", A3, Blast(3), Indirect), Strike (A3)
+
+Iron Guard [1] Q4+ D3+ | 60pts | Melee Slayer, Ferocious, Tough(3)
+Great Weapon (A3, AP(2))`;
+
+const MAX_UNDO = 30;
+
+let state            = loadGameState() ?? createInitialGameState('star_quest');
+let undoStack              = [];
+let heroDraft = '';
+let collectionDraft = '';
+let heroWarning = '';
+let collectionWarning = '';
+let heroPresets = loadHeroPresets();
+let collectionPresets = loadCollectionPresets();
+
+function pushUndo()       {
+  undoStack.push(JSON.parse(JSON.stringify(state))             );
+  if (undoStack.length > MAX_UNDO) {
+    undoStack.shift();
+  }
+}
+
+function persistAndRender()       {
+  saveGameState(state);
+  hideRuleTooltip();
+  const root = document.getElementById('app');
+  if (!root) return;
+
+  let body = '';
+  if (state.phase === 'setup') {
+    body = renderSetupPhase(state, {
+      heroDraft,
+      collectionDraft,
+      heroWarning,
+      collectionWarning,
+      heroPresets,
+      collectionPresets,
+    });
+  } else if (state.phase === 'mission_prep') {
+    body = renderMissionPrepPhase(state);
+  } else {
+    body = renderPlayPhase(state, undoStack.length > 0);
+  }
+
+  root.innerHTML = `${renderHeader(state)}<main>${body}</main>`;
+}
+
+function handleAction(el             )       {
+  const action = el.getAttribute('data-action');
+  if (!action) return;
+
+  switch (action) {
+    case 'set-system': {
+      const sys = el.getAttribute('data-system')                      ;
+      if (sys !== 'star_quest' && sys !== 'aof_quest') return;
+      state = { ...state, system: sys };
+      persistAndRender();
+      break;
+    }
+    case 'load-sample-heroes': {
+      heroDraft = SAMPLE_HEROES;
+      heroWarning = '';
+      persistAndRender();
+      break;
+    }
+    case 'load-sample-collection': {
+      collectionDraft = SAMPLE_COLLECTION;
+      collectionWarning = '';
+      persistAndRender();
+      break;
+    }
+    case 'parse-heroes': {
+      const input = document.getElementById('hero-draft-input')                              ;
+      heroDraft = input ? input.value : heroDraft;
+      const parsed = parseHeroRoster(heroDraft);
+      heroWarning = parsed.warnings.join(' ');
+      if (parsed.heroes.length > 0) {
+        state = {
+          ...state,
+          system: parsed.detectedSystem ?? state.system,
+          heroes: parsed.heroes,
+        };
+      }
+      persistAndRender();
+      break;
+    }
+    case 'remove-hero': {
+      const heroId = el.getAttribute('data-hero-id');
+      state = { ...state, heroes: state.heroes.filter((h) => h.id !== heroId) };
+      persistAndRender();
+      break;
+    }
+    case 'add-manual-hero': {
+      const nameEl = document.getElementById('manual-hero-name')                           ;
+      const ptsEl = document.getElementById('manual-hero-pts')                           ;
+      const name = nameEl?.value.trim() ?? '';
+      const pts = Number.parseInt(ptsEl?.value ?? '150', 10) || 150;
+      if (!name) {
+        nameEl?.focus();
+        return;
+      }
+      state = { ...state, heroes: [...state.heroes, createManualHero(name, pts)] };
+      persistAndRender();
+      break;
+    }
+    case 'save-hero-preset': {
+      if (state.heroes.length === 0) return;
+      const defaultName = state.heroes.map((h) => h.name.split(' ')[0]).join(' + ');
+      const presetName = window.prompt('Nazwa zapisywanej drużyny:', defaultName);
+      if (!presetName?.trim()) return;
+      const raw = heroDraft.trim() || SAMPLE_HEROES;
+      heroPresets = saveHeroPreset({
+        id: `hp-${Date.now()}`,
+        name: presetName.trim(),
+        system: state.system,
+        rawText: raw,
+        updatedAt: Date.now(),
+      });
+      persistAndRender();
+      break;
+    }
+    case 'load-hero-preset': {
+      const pid = el.getAttribute('data-preset-id');
+      const found = heroPresets.find((p) => p.id === pid);
+      if (!found) return;
+      heroDraft = found.rawText;
+      const parsed = parseHeroRoster(found.rawText);
+      heroWarning = parsed.warnings.join(' ');
+      if (parsed.heroes.length > 0) {
+        state = { ...state, system: parsed.detectedSystem ?? found.system, heroes: parsed.heroes };
+      }
+      persistAndRender();
+      break;
+    }
+    case 'delete-hero-preset': {
+      const pid = el.getAttribute('data-preset-id');
+      if (!pid) return;
+      heroPresets = deleteHeroPreset(pid);
+      persistAndRender();
+      break;
+    }
+    case 'parse-collection': {
+      const input = document.getElementById('collection-draft-input')                              ;
+      collectionDraft = input ? input.value : collectionDraft;
+      const parsed = parseEnemyCollection(collectionDraft);
+      collectionWarning = parsed.warnings.join(' ');
+      if (parsed.enemies.length > 0) {
+        state = {
+          ...state,
+          system: parsed.detectedSystem ?? state.system,
+          collectionTitle: parsed.title,
+          collection: parsed.enemies,
+        };
+      }
+      persistAndRender();
+      break;
+    }
+    case 'clear-collection': {
+      state = { ...state, collectionTitle: '', collection: [] };
+      persistAndRender();
+      break;
+    }
+    case 'save-collection-preset': {
+      if (state.collection.length === 0) return;
+      const presetName = window.prompt('Nazwa zapisywanej kolekcji:', state.collectionTitle || 'Kolekcja AI');
+      if (!presetName?.trim()) return;
+      const raw = collectionDraft.trim() || SAMPLE_COLLECTION;
+      collectionPresets = saveCollectionPreset({
+        id: `cp-${Date.now()}`,
+        name: presetName.trim(),
+        system: state.system,
+        rawText: raw,
+        updatedAt: Date.now(),
+      });
+      persistAndRender();
+      break;
+    }
+    case 'load-collection-preset': {
+      const pid = el.getAttribute('data-preset-id');
+      const found = collectionPresets.find((p) => p.id === pid);
+      if (!found) return;
+      collectionDraft = found.rawText;
+      const parsed = parseEnemyCollection(found.rawText);
+      collectionWarning = parsed.warnings.join(' ');
+      if (parsed.enemies.length > 0) {
+        state = {
+          ...state,
+          system: parsed.detectedSystem ?? found.system,
+          collectionTitle: parsed.title,
+          collection: parsed.enemies,
+        };
+      }
+      persistAndRender();
+      break;
+    }
+    case 'delete-collection-preset': {
+      const pid = el.getAttribute('data-preset-id');
+      if (!pid) return;
+      collectionPresets = deleteCollectionPreset(pid);
+      persistAndRender();
+      break;
+    }
+    case 'generate-mission':
+    case 'reroll-mission': {
+      if (state.heroes.length === 0 || state.collection.length === 0) return;
+      undoStack = [];
+      state = generateMissionPrep(state);
+      persistAndRender();
+      break;
+    }
+    case 'reroll-sentries': {
+      const budget = getWaveBudget(state.heroes, state.difficulty, false);
+      const sentries = draftWaveFromCollection(state.collection, budget, 0, true, false);
+      state = { ...state, enemies: sentries };
+      persistAndRender();
+      break;
+    }
+    case 'back-to-setup': {
+      state = { ...state, phase: 'setup' };
+      persistAndRender();
+      break;
+    }
+    case 'start-mission': {
+      undoStack = [];
+      state = startMissionPlay(state);
+      persistAndRender();
+      break;
+    }
+    case 'undo': {
+      const prev = undoStack.pop();
+      if (!prev) return;
+      state = prev;
+      persistAndRender();
+      break;
+    }
+    case 'new-mission': {
+      if (!window.confirm('Zakończyć bieżącą misję i wrócić do ekranu przygotowania?')) return;
+      undoStack = [];
+      clearSavedGameState();
+      state = {
+        ...state,
+        phase: 'setup',
+        enemies: [],
+        activeEnemyId: null,
+        primary: null,
+        secondary: null,
+        searchTokens: [],
+        round: 1,
+        alertness: 0,
+        waveCount: 0,
+        log: [],
+      };
+      persistAndRender();
+      break;
+    }
+    case 'end-round': {
+      pushUndo();
+      state = endMissionRound(state);
+      persistAndRender();
+      break;
+    }
+    case 'alertness-delta': {
+      const delta = Number.parseInt(el.getAttribute('data-delta') ?? '0', 10);
+      pushUndo();
+      state = { ...state, alertness: Math.max(0, Math.min(6, state.alertness + delta)) };
+      persistAndRender();
+      break;
+    }
+    case 'spawn-wave-now': {
+      if (state.challenges.bossFightTriggered) return;
+      pushUndo();
+      const nextWave = state.waveCount + 1;
+      const budget = getWaveBudget(state.heroes, state.difficulty, false);
+      const avail = getAvailableCollectionTemplates(state.collection, state.enemies);
+      const wave = draftWaveFromCollection(avail, budget, nextWave, false, false);
+      const pts = wave.reduce((s, e) => s + e.points, 0);
+      state = {
+        ...state,
+        waveCount: nextWave,
+        alertness: 0,
+        enemies: [...state.enemies, ...wave],
+        log: [...state.log, `🔔 Ręcznie wezwano Falę #${nextWave}: ${wave.length} szt. (${pts}/${budget} pkt).`].slice(-15),
+      };
+      persistAndRender();
+      break;
+    }
+    case 'trigger-boss-fight': {
+      pushUndo();
+      state = triggerBossFight(state);
+      persistAndRender();
+      break;
+    }
+    case 'reroll-event': {
+      pushUndo();
+      const ev = rollRandomEvent(state.system, state.heroes);
+      state = {
+        ...state,
+        challenges: { ...state.challenges, currentEvent: ev },
+        log: [...state.log, `🎲 Nowy Event ${ev.code} — ${ev.title}: ${ev.effect}`].slice(-15),
+      };
+      persistAndRender();
+      break;
+    }
+    case 'reveal-token': {
+      const tid = el.getAttribute('data-token-id');
+      if (!tid) return;
+      pushUndo();
+      state = revealSearchToken(state, tid);
+      persistAndRender();
+      break;
+    }
+    case 'toggle-obj-complete': {
+      const kind = el.getAttribute('data-obj-kind');
+      pushUndo();
+      if (kind === 'primary' && state.primary) {
+        const nextCompleted = !state.primary.completed;
+        state = {
+          ...state,
+          primary: { ...state.primary, completed: nextCompleted },
+          primaryCompletedThisRound: nextCompleted && !state.secondary,
+        };
+      } else if (kind === 'secondary' && state.secondary) {
+        state = {
+          ...state,
+          secondary: { ...state.secondary, completed: !state.secondary.completed },
+        };
+      }
+      persistAndRender();
+      break;
+    }
+    case 'roll-secondary-now': {
+      if (state.secondary) return;
+      pushUndo();
+      const sec = buildSecondaryObjective(state.heroes);
+      state = {
+        ...state,
+        secondary: sec,
+        primaryCompletedThisRound: false,
+        log: [...state.log, `⭐ Wylosowano Secondary: ${sec.code} ${sec.title}.`].slice(-15),
+      };
+      persistAndRender();
+      break;
+    }
+    case 'obj-token-delta': {
+      const kind = el.getAttribute('data-obj-kind');
+      const delta = Number.parseInt(el.getAttribute('data-delta') ?? '0', 10);
+      pushUndo();
+      if (kind === 'primary' && state.primary) {
+        const nextTok = Math.max(0, Math.min(state.primary.tokensTarget, state.primary.tokensCurrent + delta));
+        const completed = nextTok >= state.primary.tokensTarget;
+        state = {
+          ...state,
+          primary: { ...state.primary, tokensCurrent: nextTok, completed },
+          primaryCompletedThisRound: completed && !state.secondary,
+        };
+      } else if (kind === 'secondary' && state.secondary) {
+        const nextTok = Math.max(0, Math.min(state.secondary.tokensTarget, state.secondary.tokensCurrent + delta));
+        state = {
+          ...state,
+          secondary: { ...state.secondary, tokensCurrent: nextTok, completed: nextTok >= state.secondary.tokensTarget },
+        };
+      }
+      persistAndRender();
+      break;
+    }
+    case 'draw-random-ai': {
+      const picked = drawRandomReadyEnemy(state.enemies);
+      if (!picked) return;
+      pushUndo();
+      state = {
+        ...state,
+        activeEnemyId: picked.instanceId,
+        lastCasterRoll: null,
+        enemies: state.enemies.map((e) => {
+          if (e.instanceId === picked.instanceId) return { ...e, activity: 'active' };
+          if (e.activity === 'active') return { ...e, activity: 'activated' };
+          return e;
+        }),
+      };
+      persistAndRender();
+      break;
+    }
+    case 'activate-enemy': {
+      const eid = el.getAttribute('data-enemy-id');
+      if (!eid) return;
+      pushUndo();
+      state = {
+        ...state,
+        activeEnemyId: eid,
+        lastCasterRoll: null,
+        enemies: state.enemies.map((e) => {
+          if (e.instanceId === eid) return { ...e, activity: 'active' };
+          if (e.activity === 'active') return { ...e, activity: 'activated' };
+          return e;
+        }),
+      };
+      persistAndRender();
+      break;
+    }
+    case 'finish-enemy-activation': {
+      const eid = el.getAttribute('data-enemy-id');
+      if (!eid) return;
+      pushUndo();
+      state = {
+        ...state,
+        activeEnemyId: state.activeEnemyId === eid ? null : state.activeEnemyId,
+        enemies: state.enemies.map((e) =>
+          e.instanceId === eid ? { ...e, activity: 'activated', shaken: false } : e,
+        ),
+      };
+      persistAndRender();
+      break;
+    }
+    case 'roll-enemy-spell': {
+      const eid = el.getAttribute('data-enemy-id');
+      if (!eid) return;
+      state = { ...state, lastCasterRoll: { enemyId: eid, spellNum: rollDie(6) } };
+      persistAndRender();
+      break;
+    }
+    case 'toggle-enemy-shaken': {
+      const eid = el.getAttribute('data-enemy-id');
+      if (!eid) return;
+      pushUndo();
+      state = {
+        ...state,
+        enemies: state.enemies.map((e) => (e.instanceId === eid ? { ...e, shaken: !e.shaken } : e)),
+      };
+      persistAndRender();
+      break;
+    }
+    case 'deploy-ambush-now': {
+      const eid = el.getAttribute('data-enemy-id');
+      if (!eid) return;
+      pushUndo();
+      state = {
+        ...state,
+        enemies: state.enemies.map((e) =>
+          e.instanceId === eid ? { ...e, ambushRoundsLeft: 0 } : e,
+        ),
+      };
+      persistAndRender();
+      break;
+    }
+    case 'destroy-enemy': {
+      const eid = el.getAttribute('data-enemy-id');
+      if (!eid) return;
+      const removed = state.enemies.find((e) => e.instanceId === eid);
+      pushUndo();
+      state = {
+        ...state,
+        activeEnemyId: state.activeEnemyId === eid ? null : state.activeEnemyId,
+        enemies: state.enemies.filter((e) => e.instanceId !== eid),
+        log: removed
+          ? [...state.log, `☠ Zniszczono: ${removed.name} (figurka wraca do puli kolekcji).`].slice(-15)
+          : state.log,
+      };
+      persistAndRender();
+      break;
+    }
+    case 'hero-wounds': {
+      const hid = el.getAttribute('data-hero-id');
+      const delta = Number.parseInt(el.getAttribute('data-delta') ?? '0', 10);
+      if (!hid) return;
+      pushUndo();
+      state = { ...state, heroes: adjustHeroWounds(state.heroes, hid, delta) };
+      persistAndRender();
+      break;
+    }
+    case 'hero-power': {
+      const hid = el.getAttribute('data-hero-id');
+      const delta = Number.parseInt(el.getAttribute('data-delta') ?? '0', 10);
+      if (!hid) return;
+      pushUndo();
+      state = { ...state, heroes: adjustHeroPower(state.heroes, hid, delta) };
+      persistAndRender();
+      break;
+    }
+    case 'hero-rest': {
+      const hid = el.getAttribute('data-hero-id');
+      if (!hid) return;
+      pushUndo();
+      state = { ...state, heroes: restHero(state.heroes, hid) };
+      persistAndRender();
+      break;
+    }
+    case 'hero-revive': {
+      const hid = el.getAttribute('data-hero-id');
+      if (!hid) return;
+      pushUndo();
+      state = { ...state, heroes: reviveHero(state.heroes, hid) };
+      persistAndRender();
+      break;
+    }
+    case 'toggle-hero-activated': {
+      const hid = el.getAttribute('data-hero-id');
+      if (!hid) return;
+      pushUndo();
+      state = {
+        ...state,
+        heroes: state.heroes.map((h) => (h.id === hid ? { ...h, activated: !h.activated } : h)),
+      };
+      persistAndRender();
+      break;
+    }
+    case 'toggle-hero-shaken': {
+      const hid = el.getAttribute('data-hero-id');
+      if (!hid) return;
+      pushUndo();
+      state = {
+        ...state,
+        heroes: state.heroes.map((h) => (h.id === hid ? { ...h, shaken: !h.shaken } : h)),
+      };
+      persistAndRender();
+      break;
+    }
+    case 'toggle-hero-condition': {
+      const hid = el.getAttribute('data-hero-id');
+      const cond = el.getAttribute('data-condition')                          ;
+      if (!hid || !cond) return;
+      pushUndo();
+      state = { ...state, heroes: toggleHeroCondition(state.heroes, hid, cond) };
+      persistAndRender();
+      break;
+    }
+    case 'hero-cons-delta': {
+      const hid = el.getAttribute('data-hero-id');
+      const cid = el.getAttribute('data-cons-id');
+      const delta = Number.parseInt(el.getAttribute('data-delta') ?? '0', 10);
+      if (!hid || !cid) return;
+      pushUndo();
+      state = { ...state, heroes: adjustHeroConsumable(state.heroes, hid, cid, delta) };
+      persistAndRender();
+      break;
+    }
+  }
+}
+
+function attachEvents()       {
+  const root = document.getElementById('app');
+  if (!root) return;
+
+  root.addEventListener('click', (event) => {
+    const target = event.target                      ;
+    const actionEl = target?.closest             ('[data-action]');
+    if (actionEl) handleAction(actionEl);
+  });
+
+  root.addEventListener('input', (event) => {
+    const target = event.target                              ;
+    if (!target) return;
+    if (target.id === 'hero-draft-input') heroDraft = target.value;
+    if (target.id === 'collection-draft-input') collectionDraft = target.value;
+  });
+
+  root.addEventListener('change', (event) => {
+    const target = event.target                                               ;
+    if (!target) return;
+
+    if (target.hasAttribute('data-change-difficulty')) {
+      const d = Number.parseInt(target.value, 10)                   ;
+      if (d >= 1 && d <= 4) {
+        state = { ...state, difficulty: d };
+        persistAndRender();
+      }
+      return;
+    }
+
+    const challengeKey = target.getAttribute('data-toggle-challenge');
+    if (challengeKey && target instanceof HTMLInputElement) {
+      state = {
+        ...state,
+        challengesConfig: {
+          ...state.challengesConfig,
+          [challengeKey]: target.checked,
+        },
+      };
+      persistAndRender();
+      return;
+    }
+
+    const limEnemyId = target.getAttribute('data-toggle-limited-enemy');
+    const limKey = target.getAttribute('data-limited-key');
+    if (limEnemyId && limKey) {
+      pushUndo();
+      state = { ...state, enemies: toggleEnemyLimitedWeapon(state.enemies, limEnemyId, limKey) };
+      persistAndRender();
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  attachEvents();
+  attachTooltipEvents();
+  persistAndRender();
+});
+})();
+    </script>
+  </body>
+</html>
