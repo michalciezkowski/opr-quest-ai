@@ -310,7 +310,8 @@ function renderStoryActCard(act: StoryAct, ctx: StoryUiContext): string {
         <div class="actions-group">
           ${sourceBadge}
           <button type="button" class="btn btn-sm" data-action="reroll-story-act" data-act="${act.act}">🎲 Inna wersja</button>
-          <button type="button" class="btn btn-sm btn-primary" data-action="copy-story-prompt" data-act="${act.act}" title="Skopiuj gotowy prompt z pełnym kontekstem misji do wklejenia w ChatGPT / Gemini">📋 Kopiuj prompt</button>
+          <button type="button" class="btn btn-sm btn-primary" data-action="open-story-chatgpt" data-act="${act.act}" title="Otwórz ChatGPT z gotowym promptem w nowej karcie">💬 ChatGPT</button>
+          <button type="button" class="btn btn-sm" data-action="copy-story-prompt" data-act="${act.act}" title="Skopiuj gotowy prompt do schowka">📋 Prompt</button>
           <button type="button" class="btn btn-sm" data-action="open-paste-story" data-act="${act.act}" title="Wklej wygenerowany opis fabularny z czatu">📥 Wklej opis</button>
         </div>
       </div>

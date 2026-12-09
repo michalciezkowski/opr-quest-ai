@@ -3806,7 +3806,8 @@ function renderStoryActCard(act          , ctx                )         {
         <div class="actions-group">
           ${sourceBadge}
           <button type="button" class="btn btn-sm" data-action="reroll-story-act" data-act="${act.act}">🎲 Inna wersja</button>
-          <button type="button" class="btn btn-sm btn-primary" data-action="copy-story-prompt" data-act="${act.act}" title="Skopiuj gotowy prompt z pełnym kontekstem misji do wklejenia w ChatGPT / Gemini">📋 Kopiuj prompt</button>
+          <button type="button" class="btn btn-sm btn-primary" data-action="open-story-chatgpt" data-act="${act.act}" title="Otwórz ChatGPT z gotowym promptem w nowej karcie">💬 ChatGPT</button>
+          <button type="button" class="btn btn-sm" data-action="copy-story-prompt" data-act="${act.act}" title="Skopiuj gotowy prompt do schowka">📋 Prompt</button>
           <button type="button" class="btn btn-sm" data-action="open-paste-story" data-act="${act.act}" title="Wklej wygenerowany opis fabularny z czatu">📥 Wklej opis</button>
         </div>
       </div>
@@ -5109,6 +5110,17 @@ function handleAction(el             )       {
         ...state,
         story: { ...state.story, act3: generateAct3Offline(state, 'epilogue') },
       };
+      persistAndRender();
+      break;
+    }
+    case 'open-story-chatgpt': {
+      const actNum = Number.parseInt(el.getAttribute('data-act') ?? '1', 10)             ;
+      const prompt = buildLlmStoryPrompt(state, actNum);
+      const url = `https://chatgpt.com/?q=${encodeURIComponent(prompt)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+      pastingStoryAct = actNum;
+      pasteStoryDraft = '';
+      storyNotice = `💬 Otwarto ChatGPT z gotowym promptem dla Aktu ${actNum}. Skopiuj odpowiedź i wklej ją w pole poniżej.`;
       persistAndRender();
       break;
     }

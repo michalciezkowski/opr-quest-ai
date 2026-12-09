@@ -543,6 +543,17 @@ function handleAction(el: HTMLElement): void {
       persistAndRender();
       break;
     }
+    case 'open-story-chatgpt': {
+      const actNum = Number.parseInt(el.getAttribute('data-act') ?? '1', 10) as 1 | 2 | 3;
+      const prompt = buildLlmStoryPrompt(state, actNum);
+      const url = `https://chatgpt.com/?q=${encodeURIComponent(prompt)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+      pastingStoryAct = actNum;
+      pasteStoryDraft = '';
+      storyNotice = `💬 Otwarto ChatGPT z gotowym promptem dla Aktu ${actNum}. Skopiuj odpowiedź i wklej ją w pole poniżej.`;
+      persistAndRender();
+      break;
+    }
     case 'copy-story-prompt': {
       const actNum = Number.parseInt(el.getAttribute('data-act') ?? '1', 10) as 1 | 2 | 3;
       const prompt = buildLlmStoryPrompt(state, actNum);
