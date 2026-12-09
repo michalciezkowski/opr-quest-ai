@@ -276,17 +276,29 @@ export function renderBoardMap(state: GameState, interactiveTokens = false): str
 }
 
 export interface StoryUiContext {
-  geminiKeySet: boolean;
-  loadingAct: 1 | 2 | 3 | null;
+  pastingAct: 1 | 2 | 3 | null;
+  pasteDraft: string;
   storyNotice: string;
 }
 
 function renderStoryActCard(act: StoryAct, ctx: StoryUiContext): string {
-  const isBusy = ctx.loadingAct === act.act;
+  const isPasting = ctx.pastingAct === act.act;
   const sourceBadge =
-    act.source === 'gemini'
-      ? '<span class="badge badge-activated">✨ Gemini AI</span>'
+    act.source === 'custom'
+      ? '<span class="badge badge-activated">✍️ Wklejony</span>'
       : '<span class="badge badge-role">Offline</span>';
+
+  const pasteEditor = isPasting
+    ? `
+      <div class="story-paste-box" style="margin-top:8px">
+        <textarea id="story-paste-input" class="roster-textarea compact-textarea" placeholder="Wklej wygenerowany opis z ChatGPT / Gemini / Claude (akapity oddzielone pustą linią, cytat na końcu)...">${escapeHtml(ctx.pasteDraft)}</textarea>
+        <div class="actions-group" style="margin-top:6px">
+          <button type="button" class="btn btn-sm btn-success" data-action="save-pasted-story" data-act="${act.act}">✓ Zapisz opis</button>
+          <button type="button" class="btn btn-sm" data-action="cancel-paste-story">Anuluj</button>
+        </div>
+      </div>
+    `
+    : '';
 
   return `
     <div class="story-act-card">
@@ -297,17 +309,16 @@ function renderStoryActCard(act: StoryAct, ctx: StoryUiContext): string {
         </div>
         <div class="actions-group">
           ${sourceBadge}
-          <button type="button" class="btn btn-sm" data-action="reroll-story-act" data-act="${act.act}" ${isBusy ? 'disabled' : ''}>🎲 Inna wersja</button>
-          <button type="button" class="btn btn-sm btn-primary" data-action="enhance-story-gemini" data-act="${act.act}" ${isBusy ? 'disabled' : ''}>
-            ${isBusy ? '⏳ Generuję...' : '✨ Ulepsz (Gemini)'}
-          </button>
-          <button type="button" class="btn btn-sm" data-action="copy-story-prompt" data-act="${act.act}" title="Skopiuj gotowy prompt z kontekstem misji do wklejenia do dowolnego AI">📋 Prompt</button>
+          <button type="button" class="btn btn-sm" data-action="reroll-story-act" data-act="${act.act}">🎲 Inna wersja</button>
+          <button type="button" class="btn btn-sm btn-primary" data-action="copy-story-prompt" data-act="${act.act}" title="Skopiuj gotowy prompt z pełnym kontekstem misji do wklejenia w ChatGPT / Gemini">📋 Kopiuj prompt</button>
+          <button type="button" class="btn btn-sm" data-action="open-paste-story" data-act="${act.act}" title="Wklej wygenerowany opis fabularny z czatu">📥 Wklej opis</button>
         </div>
       </div>
       <div class="story-paragraphs">
         ${act.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
       </div>
       ${act.quote ? `<blockquote class="story-quote">${escapeHtml(act.quote)}</blockquote>` : ''}
+      ${pasteEditor}
     </div>
   `;
 }
@@ -332,19 +343,13 @@ export function renderStoryChronicle(
     <div class="story-acts-list">
       ${acts.map((a) => renderStoryActCard(a, ctx)).join('')}
     </div>
-    <div class="story-footer actions-row">
-      <div class="actions-group">
-        <button type="button" class="btn btn-sm" data-action="configure-gemini-key">
-          🔑 ${ctx.geminiKeySet ? 'Klucz Gemini API (zapisany)' : 'Dodaj klucz Gemini API (opcjonalnie)'}
-        </button>
-        ${
-          canGenerateEpilogue
-            ? '<button type="button" class="btn btn-sm btn-success" data-action="generate-epilogue">📜 Wygeneruj Epilog Misji (Akt III)</button>'
-            : ''
-        }
-      </div>
-      <span class="verify-meta">Klucz API zapisywany wyłącznie lokalnie w Twojej przeglądarce (localStorage).</span>
-    </div>
+    ${
+      canGenerateEpilogue
+        ? `<div class="story-footer actions-row">
+            <button type="button" class="btn btn-sm btn-success" data-action="generate-epilogue">📜 Wygeneruj Epilog Misji (Akt III)</button>
+          </div>`
+        : ''
+    }
   `;
 
   if (collapsible) {

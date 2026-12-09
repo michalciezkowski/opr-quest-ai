@@ -7,7 +7,6 @@ import type {
 const STATE_KEY = 'opr_quest_ai_state_v1';
 const HERO_PRESETS_KEY = 'opr_quest_ai_hero_presets_v1';
 const COLLECTION_PRESETS_KEY = 'opr_quest_ai_collection_presets_v1';
-const GEMINI_KEY_STORAGE = 'opr_quest_ai_gemini_key_v1';
 
 function safeStorage(): Storage | null {
   try {
@@ -132,29 +131,4 @@ export function deleteCollectionPreset(id: string): SavedCollectionPreset[] {
     }
   }
   return next;
-}
-
-export function loadGeminiApiKey(): string {
-  const storage = safeStorage();
-  if (!storage) return '';
-  try {
-    return storage.getItem(GEMINI_KEY_STORAGE) ?? '';
-  } catch {
-    return '';
-  }
-}
-
-export function saveGeminiApiKey(key: string): void {
-  const storage = safeStorage();
-  if (!storage) return;
-  try {
-    const trimmed = key.trim();
-    if (trimmed) {
-      storage.setItem(GEMINI_KEY_STORAGE, trimmed);
-    } else {
-      storage.removeItem(GEMINI_KEY_STORAGE);
-    }
-  } catch {
-    // ignore
-  }
 }

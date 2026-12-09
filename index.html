@@ -2299,60 +2299,65 @@ function buildLlmStoryPrompt(state           , act           )         {
     `Poziom trudności: ${DIFFICULTY_INFO[state.difficulty].name}.`,
     `Warunki: pora dnia=${TIME_OF_DAY_INFO[state.challenges.timeOfDay].label}, pogoda=${WEATHER_INFO[state.challenges.weather].label}.`,
     actInstruction,
-    'Zwróć wynik w czystym formacie JSON: {"title": "...", "paragraphs": ["akapit 1", "akapit 2", "akapit 3"], "quote": "„...” — Imię"}',
+    'Napisz po prostu gotowy tekst (2–3 akapity oddzielone pustą linią, a na końcu osobna linia z cytatem w cudzysłowie i imieniem Bohatera).',
   ].join('\n');
 }
-async function enhanceStoryActWithGemini(
-  apiKey        ,
-  state           ,
+function parsePastedStoryText(
+  rawText        ,
   act           ,
-)                    {
-  const prompt = buildLlmStoryPrompt(state, act);
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
+  fallbackTitle        ,
+  location        ,
+)                  {
+  const trimmed = rawText.trim();
+  if (!trimmed) return null;
 
-  const resp = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.9,
-        responseMimeType: 'application/json',
-      },
-    }),
-  });
-
-  if (!resp.ok) {
-    const errText = await resp.text().catch(() => '');
-    throw new Error(`Gemini API HTTP ${resp.status}: ${errText.slice(0, 160)}`);
+  // Support pasting JSON if someone still pastes JSON, otherwise plain paragraphs
+  if (trimmed.startsWith('{') || trimmed.startsWith('```json')) {
+    try {
+      const cleaned = trimmed.replace(/^```json\s*|\s*```$/g, '').trim();
+      const parsed = JSON.parse(cleaned)     
+                       
+                              
+                       
+       ;
+      if (Array.isArray(parsed.paragraphs) && parsed.paragraphs.length > 0) {
+        return {
+          act,
+          title: parsed.title?.trim() || fallbackTitle,
+          location,
+          paragraphs: parsed.paragraphs.map((p) => String(p).trim()).filter(Boolean),
+          quote: parsed.quote?.trim() || '',
+          source: 'custom',
+        };
+      }
+    } catch {
+      // fall through to plain text parsing
+    }
   }
 
-  const data = (await resp.json())     
-                                                                           
-   ;
-  const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-  if (!rawText) {
-    throw new Error('Pusta odpowiedź z Gemini API.');
-  }
+  const blocks = trimmed
+    .replace(/\r\n/g, '\n')
+    .split(/\n\s*\n/)
+    .map((b) => b.trim())
+    .filter(Boolean);
 
-  const cleaned = rawText.replace(/^```json\s*|\s*```$/g, '').trim();
-  const parsed = JSON.parse(cleaned)     
-                   
-                          
-                   
-   ;
+  if (blocks.length === 0) return null;
 
-  if (!Array.isArray(parsed.paragraphs) || parsed.paragraphs.length === 0) {
-    throw new Error('Niepoprawny format odpowiedzi JSON z Gemini API.');
+  let quote = '';
+  let paragraphs = blocks;
+  const last = blocks[blocks.length - 1];
+  if (blocks.length > 1 && /^[„"']/.test(last)) {
+    quote = last;
+    paragraphs = blocks.slice(0, -1);
   }
 
   return {
     act,
-    title: parsed.title?.trim() || `Akt ${act} (Gemini)`,
-    location: state.story.location,
-    paragraphs: parsed.paragraphs.map((p) => String(p).trim()).filter(Boolean),
-    quote: parsed.quote?.trim() || '',
-    source: 'gemini',
+    title: fallbackTitle,
+    location,
+    paragraphs,
+    quote,
+    source: 'custom',
   };
 }
 
@@ -3344,7 +3349,6 @@ function toggleEnemyLimitedWeapon(
 const STATE_KEY = 'opr_quest_ai_state_v1';
 const HERO_PRESETS_KEY = 'opr_quest_ai_hero_presets_v1';
 const COLLECTION_PRESETS_KEY = 'opr_quest_ai_collection_presets_v1';
-const GEMINI_KEY_STORAGE = 'opr_quest_ai_gemini_key_v1';
 
 function safeStorage()                 {
   try {
@@ -3460,29 +3464,6 @@ function deleteCollectionPreset(id        )                          {
     }
   }
   return next;
-}
-function loadGeminiApiKey()         {
-  const storage = safeStorage();
-  if (!storage) return '';
-  try {
-    return storage.getItem(GEMINI_KEY_STORAGE) ?? '';
-  } catch {
-    return '';
-  }
-}
-function saveGeminiApiKey(key        )       {
-  const storage = safeStorage();
-  if (!storage) return;
-  try {
-    const trimmed = key.trim();
-    if (trimmed) {
-      storage.setItem(GEMINI_KEY_STORAGE, trimmed);
-    } else {
-      storage.removeItem(GEMINI_KEY_STORAGE);
-    }
-  } catch {
-    // ignore
-  }
 }
 
 // --- ui-helpers.ts ---
@@ -3753,17 +3734,29 @@ function renderBoardMap(state           , interactiveTokens = false)         {
 }
 
                                  
-                        
                                
+                     
                       
  
 
 function renderStoryActCard(act          , ctx                )         {
-  const isBusy = ctx.loadingAct === act.act;
+  const isPasting = ctx.pastingAct === act.act;
   const sourceBadge =
-    act.source === 'gemini'
-      ? '<span class="badge badge-activated">✨ Gemini AI</span>'
+    act.source === 'custom'
+      ? '<span class="badge badge-activated">✍️ Wklejony</span>'
       : '<span class="badge badge-role">Offline</span>';
+
+  const pasteEditor = isPasting
+    ? `
+      <div class="story-paste-box" style="margin-top:8px">
+        <textarea id="story-paste-input" class="roster-textarea compact-textarea" placeholder="Wklej wygenerowany opis z ChatGPT / Gemini / Claude (akapity oddzielone pustą linią, cytat na końcu)...">${escapeHtml(ctx.pasteDraft)}</textarea>
+        <div class="actions-group" style="margin-top:6px">
+          <button type="button" class="btn btn-sm btn-success" data-action="save-pasted-story" data-act="${act.act}">✓ Zapisz opis</button>
+          <button type="button" class="btn btn-sm" data-action="cancel-paste-story">Anuluj</button>
+        </div>
+      </div>
+    `
+    : '';
 
   return `
     <div class="story-act-card">
@@ -3774,17 +3767,16 @@ function renderStoryActCard(act          , ctx                )         {
         </div>
         <div class="actions-group">
           ${sourceBadge}
-          <button type="button" class="btn btn-sm" data-action="reroll-story-act" data-act="${act.act}" ${isBusy ? 'disabled' : ''}>🎲 Inna wersja</button>
-          <button type="button" class="btn btn-sm btn-primary" data-action="enhance-story-gemini" data-act="${act.act}" ${isBusy ? 'disabled' : ''}>
-            ${isBusy ? '⏳ Generuję...' : '✨ Ulepsz (Gemini)'}
-          </button>
-          <button type="button" class="btn btn-sm" data-action="copy-story-prompt" data-act="${act.act}" title="Skopiuj gotowy prompt z kontekstem misji do wklejenia do dowolnego AI">📋 Prompt</button>
+          <button type="button" class="btn btn-sm" data-action="reroll-story-act" data-act="${act.act}">🎲 Inna wersja</button>
+          <button type="button" class="btn btn-sm btn-primary" data-action="copy-story-prompt" data-act="${act.act}" title="Skopiuj gotowy prompt z pełnym kontekstem misji do wklejenia w ChatGPT / Gemini">📋 Kopiuj prompt</button>
+          <button type="button" class="btn btn-sm" data-action="open-paste-story" data-act="${act.act}" title="Wklej wygenerowany opis fabularny z czatu">📥 Wklej opis</button>
         </div>
       </div>
       <div class="story-paragraphs">
         ${act.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
       </div>
       ${act.quote ? `<blockquote class="story-quote">${escapeHtml(act.quote)}</blockquote>` : ''}
+      ${pasteEditor}
     </div>
   `;
 }
@@ -3808,19 +3800,13 @@ function renderStoryChronicle(
     <div class="story-acts-list">
       ${acts.map((a) => renderStoryActCard(a, ctx)).join('')}
     </div>
-    <div class="story-footer actions-row">
-      <div class="actions-group">
-        <button type="button" class="btn btn-sm" data-action="configure-gemini-key">
-          🔑 ${ctx.geminiKeySet ? 'Klucz Gemini API (zapisany)' : 'Dodaj klucz Gemini API (opcjonalnie)'}
-        </button>
-        ${
-          canGenerateEpilogue
-            ? '<button type="button" class="btn btn-sm btn-success" data-action="generate-epilogue">📜 Wygeneruj Epilog Misji (Akt III)</button>'
-            : ''
-        }
-      </div>
-      <span class="verify-meta">Klucz API zapisywany wyłącznie lokalnie w Twojej przeglądarce (localStorage).</span>
-    </div>
+    ${
+      canGenerateEpilogue
+        ? `<div class="story-footer actions-row">
+            <button type="button" class="btn btn-sm btn-success" data-action="generate-epilogue">📜 Wygeneruj Epilog Misji (Akt III)</button>
+          </div>`
+        : ''
+    }
   `;
 
   if (collapsible) {
@@ -4673,8 +4659,8 @@ let heroWarning = '';
 let collectionWarning = '';
 let heroPresets = loadHeroPresets();
 let collectionPresets = loadCollectionPresets();
-let geminiApiKey = loadGeminiApiKey();
-let loadingStoryAct                   = null;
+let pastingStoryAct                   = null;
+let pasteStoryDraft = '';
 let storyNotice = '';
 
 function pushUndo()       {
@@ -4691,8 +4677,8 @@ function persistAndRender()       {
   if (!root) return;
 
   const storyCtx = {
-    geminiKeySet: Boolean(geminiApiKey),
-    loadingAct: loadingStoryAct,
+    pastingAct: pastingStoryAct,
+    pasteDraft: pasteStoryDraft,
     storyNotice,
   };
 
@@ -5095,7 +5081,7 @@ function handleAction(el             )       {
         navigator.clipboard
           .writeText(prompt)
           .then(() => {
-            storyNotice = `📋 Skopiowano prompt dla Aktu ${actNum} do schowka! Możesz go wkleić do Gemini / ChatGPT.`;
+            storyNotice = `📋 Skopiowano prompt dla Aktu ${actNum}! Wklej go w ChatGPT / Gemini, a potem kliknij „📥 Wklej opis”.`;
             persistAndRender();
           })
           .catch(() => {
@@ -5106,54 +5092,48 @@ function handleAction(el             )       {
       }
       break;
     }
-    case 'configure-gemini-key': {
-      const input = window.prompt(
-        'Podaj swój klucz Gemini API (z Google AI Studio — zostanie zapisany wyłącznie lokalnie w Twojej przeglądarce). Zostaw puste, aby usunąć klucz:',
-        geminiApiKey,
-      );
-      if (input === null) return;
-      geminiApiKey = input.trim();
-      saveGeminiApiKey(geminiApiKey);
-      storyNotice = geminiApiKey
-        ? '🔑 Zapisano klucz Gemini API w localStorage.'
-        : '🔑 Usunięto klucz Gemini API.';
+    case 'open-paste-story': {
+      const actNum = Number.parseInt(el.getAttribute('data-act') ?? '1', 10)             ;
+      pastingStoryAct = pastingStoryAct === actNum ? null : actNum;
+      pasteStoryDraft = '';
+      storyNotice = '';
       persistAndRender();
       break;
     }
-    case 'enhance-story-gemini': {
-      const actNum = Number.parseInt(el.getAttribute('data-act') ?? '1', 10)             ;
-      if (!geminiApiKey) {
-        const input = window.prompt(
-          'Aby ulepszyć fabułę przez Gemini AI, podaj swój klucz Gemini API (zostanie zapisany w localStorage):',
-          '',
-        );
-        if (!input?.trim()) return;
-        geminiApiKey = input.trim();
-        saveGeminiApiKey(geminiApiKey);
-      }
-      loadingStoryAct = actNum;
-      storyNotice = '';
+    case 'cancel-paste-story': {
+      pastingStoryAct = null;
+      pasteStoryDraft = '';
       persistAndRender();
-
-      enhanceStoryActWithGemini(geminiApiKey, state, actNum)
-        .then((enhanced) => {
-          loadingStoryAct = null;
-          storyNotice = `✨ Akt ${actNum} został wygenerowany przez Gemini AI!`;
-          if (actNum === 1) {
-            state = { ...state, story: { ...state.story, act1: enhanced } };
-          } else if (actNum === 2) {
-            state = { ...state, story: { ...state.story, act2: enhanced } };
-          } else {
-            state = { ...state, story: { ...state.story, act3: enhanced } };
-          }
-          persistAndRender();
-        })
-        .catch((err         ) => {
-          loadingStoryAct = null;
-          const msg = err instanceof Error ? err.message : String(err);
-          storyNotice = `⚠️ Błąd Gemini API: ${msg}`;
-          persistAndRender();
-        });
+      break;
+    }
+    case 'save-pasted-story': {
+      const actNum = Number.parseInt(el.getAttribute('data-act') ?? '1', 10)             ;
+      const input = document.getElementById('story-paste-input')                              ;
+      const raw = input ? input.value : pasteStoryDraft;
+      const existing =
+        actNum === 1 ? state.story.act1 : actNum === 2 ? state.story.act2 : state.story.act3;
+      const parsed = parsePastedStoryText(
+        raw,
+        actNum,
+        existing?.title ?? `Akt ${actNum}`,
+        state.story.location,
+      );
+      if (!parsed) {
+        storyNotice = '⚠️ Wklej najpierw tekst opisu przed zapisaniem.';
+        persistAndRender();
+        return;
+      }
+      pastingStoryAct = null;
+      pasteStoryDraft = '';
+      storyNotice = `✍️ Zapisano własny opis dla Aktu ${actNum}.`;
+      if (actNum === 1) {
+        state = { ...state, story: { ...state.story, act1: parsed } };
+      } else if (actNum === 2) {
+        state = { ...state, story: { ...state.story, act2: parsed } };
+      } else {
+        state = { ...state, story: { ...state.story, act3: parsed } };
+      }
+      persistAndRender();
       break;
     }
     case 'obj-token-delta': {
@@ -5366,6 +5346,7 @@ function attachEvents()       {
     if (!target) return;
     if (target.id === 'hero-draft-input') heroDraft = target.value;
     if (target.id === 'collection-draft-input') collectionDraft = target.value;
+    if (target.id === 'story-paste-input') pasteStoryDraft = target.value;
   });
 
   root.addEventListener('change', (event) => {

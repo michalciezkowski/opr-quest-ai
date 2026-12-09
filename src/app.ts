@@ -28,10 +28,10 @@ import {
 import {
   buildLlmStoryPrompt,
   createEmptyStory,
-  enhanceStoryActWithGemini,
   generateAct1Offline,
   generateAct2Offline,
   generateAct3Offline,
+  parsePastedStoryText,
 } from './story.ts';
 import {
   clearSavedGameState,
@@ -39,11 +39,9 @@ import {
   deleteHeroPreset,
   loadCollectionPresets,
   loadGameState,
-  loadGeminiApiKey,
   loadHeroPresets,
   saveCollectionPreset,
   saveGameState,
-  saveGeminiApiKey,
   saveHeroPreset,
 } from './storage.ts';
 import type {
@@ -130,8 +128,8 @@ let heroWarning = '';
 let collectionWarning = '';
 let heroPresets = loadHeroPresets();
 let collectionPresets = loadCollectionPresets();
-let geminiApiKey = loadGeminiApiKey();
-let loadingStoryAct: 1 | 2 | 3 | null = null;
+let pastingStoryAct: 1 | 2 | 3 | null = null;
+let pasteStoryDraft = '';
 let storyNotice = '';
 
 function pushUndo(): void {
@@ -148,8 +146,8 @@ function persistAndRender(): void {
   if (!root) return;
 
   const storyCtx = {
-    geminiKeySet: Boolean(geminiApiKey),
-    loadingAct: loadingStoryAct,
+    pastingAct: pastingStoryAct,
+    pasteDraft: pasteStoryDraft,
     storyNotice,
   };
 
@@ -552,7 +550,7 @@ function handleAction(el: HTMLElement): void {
         navigator.clipboard
           .writeText(prompt)
           .then(() => {
-            storyNotice = `📋 Skopiowano prompt dla Aktu ${actNum} do schowka! Możesz go wkleić do Gemini / ChatGPT.`;
+            storyNotice = `📋 Skopiowano prompt dla Aktu ${actNum}! Wklej go w ChatGPT / Gemini, a potem kliknij „📥 Wklej opis”.`;
             persistAndRender();
           })
           .catch(() => {
@@ -563,54 +561,48 @@ function handleAction(el: HTMLElement): void {
       }
       break;
     }
-    case 'configure-gemini-key': {
-      const input = window.prompt(
-        'Podaj swój klucz Gemini API (z Google AI Studio — zostanie zapisany wyłącznie lokalnie w Twojej przeglądarce). Zostaw puste, aby usunąć klucz:',
-        geminiApiKey,
-      );
-      if (input === null) return;
-      geminiApiKey = input.trim();
-      saveGeminiApiKey(geminiApiKey);
-      storyNotice = geminiApiKey
-        ? '🔑 Zapisano klucz Gemini API w localStorage.'
-        : '🔑 Usunięto klucz Gemini API.';
+    case 'open-paste-story': {
+      const actNum = Number.parseInt(el.getAttribute('data-act') ?? '1', 10) as 1 | 2 | 3;
+      pastingStoryAct = pastingStoryAct === actNum ? null : actNum;
+      pasteStoryDraft = '';
+      storyNotice = '';
       persistAndRender();
       break;
     }
-    case 'enhance-story-gemini': {
-      const actNum = Number.parseInt(el.getAttribute('data-act') ?? '1', 10) as 1 | 2 | 3;
-      if (!geminiApiKey) {
-        const input = window.prompt(
-          'Aby ulepszyć fabułę przez Gemini AI, podaj swój klucz Gemini API (zostanie zapisany w localStorage):',
-          '',
-        );
-        if (!input?.trim()) return;
-        geminiApiKey = input.trim();
-        saveGeminiApiKey(geminiApiKey);
-      }
-      loadingStoryAct = actNum;
-      storyNotice = '';
+    case 'cancel-paste-story': {
+      pastingStoryAct = null;
+      pasteStoryDraft = '';
       persistAndRender();
-
-      enhanceStoryActWithGemini(geminiApiKey, state, actNum)
-        .then((enhanced) => {
-          loadingStoryAct = null;
-          storyNotice = `✨ Akt ${actNum} został wygenerowany przez Gemini AI!`;
-          if (actNum === 1) {
-            state = { ...state, story: { ...state.story, act1: enhanced } };
-          } else if (actNum === 2) {
-            state = { ...state, story: { ...state.story, act2: enhanced } };
-          } else {
-            state = { ...state, story: { ...state.story, act3: enhanced } };
-          }
-          persistAndRender();
-        })
-        .catch((err: unknown) => {
-          loadingStoryAct = null;
-          const msg = err instanceof Error ? err.message : String(err);
-          storyNotice = `⚠️ Błąd Gemini API: ${msg}`;
-          persistAndRender();
-        });
+      break;
+    }
+    case 'save-pasted-story': {
+      const actNum = Number.parseInt(el.getAttribute('data-act') ?? '1', 10) as 1 | 2 | 3;
+      const input = document.getElementById('story-paste-input') as HTMLTextAreaElement | null;
+      const raw = input ? input.value : pasteStoryDraft;
+      const existing =
+        actNum === 1 ? state.story.act1 : actNum === 2 ? state.story.act2 : state.story.act3;
+      const parsed = parsePastedStoryText(
+        raw,
+        actNum,
+        existing?.title ?? `Akt ${actNum}`,
+        state.story.location,
+      );
+      if (!parsed) {
+        storyNotice = '⚠️ Wklej najpierw tekst opisu przed zapisaniem.';
+        persistAndRender();
+        return;
+      }
+      pastingStoryAct = null;
+      pasteStoryDraft = '';
+      storyNotice = `✍️ Zapisano własny opis dla Aktu ${actNum}.`;
+      if (actNum === 1) {
+        state = { ...state, story: { ...state.story, act1: parsed } };
+      } else if (actNum === 2) {
+        state = { ...state, story: { ...state.story, act2: parsed } };
+      } else {
+        state = { ...state, story: { ...state.story, act3: parsed } };
+      }
+      persistAndRender();
       break;
     }
     case 'obj-token-delta': {
@@ -823,6 +815,7 @@ function attachEvents(): void {
     if (!target) return;
     if (target.id === 'hero-draft-input') heroDraft = target.value;
     if (target.id === 'collection-draft-input') collectionDraft = target.value;
+    if (target.id === 'story-paste-input') pasteStoryDraft = target.value;
   });
 
   root.addEventListener('change', (event) => {

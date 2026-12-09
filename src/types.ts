@@ -185,7 +185,7 @@ export interface StoryAct {
   location: string;
   paragraphs: string[];
   quote: string;
-  source: 'offline' | 'gemini';
+  source: 'offline' | 'custom';
 }
 
 export interface MissionStory {

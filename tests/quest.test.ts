@@ -24,7 +24,11 @@ import {
   parseHeroRoster,
   resetParserIds,
 } from '../src/parser.ts';
-import { buildLlmStoryPrompt, generateAct3Offline } from '../src/story.ts';
+import {
+  buildLlmStoryPrompt,
+  generateAct3Offline,
+  parsePastedStoryText,
+} from '../src/story.ts';
 import type { Rng } from '../src/types.ts';
 
 function seqRng(values: number[]): Rng {
@@ -302,5 +306,15 @@ describe('opr-quest-ai engine', () => {
     state = triggerBossFight(state, seqRng([0.2, 0.4]));
     assert.ok(state.story.act3);
     assert.match(state.story.act3?.title ?? '', /Boss Fight/);
+
+    const pasted = parsePastedStoryText(
+      'Pierwszy akapit.\n\nDrugi akapit.\n\n„Naprzód!” — Watcher',
+      1,
+      'Akt I',
+      'Kael-9',
+    );
+    assert.equal(pasted?.source, 'custom');
+    assert.equal(pasted?.paragraphs.length, 2);
+    assert.equal(pasted?.quote, '„Naprzód!” — Watcher');
   });
 });

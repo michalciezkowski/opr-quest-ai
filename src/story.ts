@@ -319,60 +319,65 @@ export function buildLlmStoryPrompt(state: GameState, act: 1 | 2 | 3): string {
     `Poziom trudności: ${DIFFICULTY_INFO[state.difficulty].name}.`,
     `Warunki: pora dnia=${TIME_OF_DAY_INFO[state.challenges.timeOfDay].label}, pogoda=${WEATHER_INFO[state.challenges.weather].label}.`,
     actInstruction,
-    'Zwróć wynik w czystym formacie JSON: {"title": "...", "paragraphs": ["akapit 1", "akapit 2", "akapit 3"], "quote": "„...” — Imię"}',
+    'Napisz po prostu gotowy tekst (2–3 akapity oddzielone pustą linią, a na końcu osobna linia z cytatem w cudzysłowie i imieniem Bohatera).',
   ].join('\n');
 }
 
-export async function enhanceStoryActWithGemini(
-  apiKey: string,
-  state: GameState,
+export function parsePastedStoryText(
+  rawText: string,
   act: 1 | 2 | 3,
-): Promise<StoryAct> {
-  const prompt = buildLlmStoryPrompt(state, act);
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
+  fallbackTitle: string,
+  location: string,
+): StoryAct | null {
+  const trimmed = rawText.trim();
+  if (!trimmed) return null;
 
-  const resp = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.9,
-        responseMimeType: 'application/json',
-      },
-    }),
-  });
-
-  if (!resp.ok) {
-    const errText = await resp.text().catch(() => '');
-    throw new Error(`Gemini API HTTP ${resp.status}: ${errText.slice(0, 160)}`);
+  // Support pasting JSON if someone still pastes JSON, otherwise plain paragraphs
+  if (trimmed.startsWith('{') || trimmed.startsWith('```json')) {
+    try {
+      const cleaned = trimmed.replace(/^```json\s*|\s*```$/g, '').trim();
+      const parsed = JSON.parse(cleaned) as {
+        title?: string;
+        paragraphs?: string[];
+        quote?: string;
+      };
+      if (Array.isArray(parsed.paragraphs) && parsed.paragraphs.length > 0) {
+        return {
+          act,
+          title: parsed.title?.trim() || fallbackTitle,
+          location,
+          paragraphs: parsed.paragraphs.map((p) => String(p).trim()).filter(Boolean),
+          quote: parsed.quote?.trim() || '',
+          source: 'custom',
+        };
+      }
+    } catch {
+      // fall through to plain text parsing
+    }
   }
 
-  const data = (await resp.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-  if (!rawText) {
-    throw new Error('Pusta odpowiedź z Gemini API.');
-  }
+  const blocks = trimmed
+    .replace(/\r\n/g, '\n')
+    .split(/\n\s*\n/)
+    .map((b) => b.trim())
+    .filter(Boolean);
 
-  const cleaned = rawText.replace(/^```json\s*|\s*```$/g, '').trim();
-  const parsed = JSON.parse(cleaned) as {
-    title?: string;
-    paragraphs?: string[];
-    quote?: string;
-  };
+  if (blocks.length === 0) return null;
 
-  if (!Array.isArray(parsed.paragraphs) || parsed.paragraphs.length === 0) {
-    throw new Error('Niepoprawny format odpowiedzi JSON z Gemini API.');
+  let quote = '';
+  let paragraphs = blocks;
+  const last = blocks[blocks.length - 1];
+  if (blocks.length > 1 && /^[„"']/.test(last)) {
+    quote = last;
+    paragraphs = blocks.slice(0, -1);
   }
 
   return {
     act,
-    title: parsed.title?.trim() || `Akt ${act} (Gemini)`,
-    location: state.story.location,
-    paragraphs: parsed.paragraphs.map((p) => String(p).trim()).filter(Boolean),
-    quote: parsed.quote?.trim() || '',
-    source: 'gemini',
+    title: fallbackTitle,
+    location,
+    paragraphs,
+    quote,
+    source: 'custom',
   };
 }
