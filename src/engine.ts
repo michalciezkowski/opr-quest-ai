@@ -10,6 +10,12 @@ import {
 } from './data.ts';
 import { splitTopLevelCommaList } from './glossary.ts';
 import { nextId } from './parser.ts';
+import {
+  createEmptyStory,
+  generateAct1Offline,
+  generateAct2Offline,
+  generateAct3Offline,
+} from './story.ts';
 import type {
   ActiveEnemy,
   ActiveRandomEvent,
@@ -80,6 +86,7 @@ export function createInitialGameState(system: QuestSystem = 'star_quest'): Game
     enemies: [],
     activeEnemyId: null,
     lastCasterRoll: null,
+    story: createEmptyStory(),
     log: [],
   };
 }
@@ -518,7 +525,7 @@ export function generateMissionPrep(state: GameState, rng: Rng = Math.random): G
 
   const sentriesPts = sentries.reduce((s, e) => s + e.points, 0);
 
-  return {
+  const nextState: GameState = {
     ...state,
     phase: 'mission_prep',
     heroes: resetHeroes,
@@ -541,9 +548,15 @@ export function generateMissionPrep(state: GameState, rng: Rng = Math.random): G
       bossWaveCleared: false,
       currentEvent: null,
     },
+    story: createEmptyStory(),
     log: [
       `Wygenerowano misję: ${primary.code} ${primary.title}. Sentries: ${sentries.length} szt. (${sentriesPts}/${waveBudget} pkt).`,
     ],
+  };
+
+  return {
+    ...nextState,
+    story: generateAct1Offline(nextState, rng),
   };
 }
 
@@ -701,7 +714,7 @@ export function endMissionRound(state: GameState, rng: Rng = Math.random): GameS
 
   const resetHeroes = state.heroes.map((h) => ({ ...h, activated: false }));
 
-  return {
+  const nextState: GameState = {
     ...state,
     round: nextRound,
     alertness,
@@ -720,6 +733,18 @@ export function endMissionRound(state: GameState, rng: Rng = Math.random): GameS
     },
     log: log.slice(-15),
   };
+
+  if (secondary && !state.secondary) {
+    return {
+      ...nextState,
+      story: {
+        ...nextState.story,
+        act2: generateAct2Offline(nextState, rng),
+      },
+    };
+  }
+
+  return nextState;
 }
 
 export function triggerBossFight(state: GameState, rng: Rng = Math.random): GameState {
@@ -730,7 +755,7 @@ export function triggerBossFight(state: GameState, rng: Rng = Math.random): Game
   const bossWave = draftWaveFromCollection(available, budget, waveCount, false, true, rng);
   const pts = bossWave.reduce((s, e) => s + e.points, 0);
 
-  return {
+  const nextState: GameState = {
     ...state,
     waveCount,
     alertness: 0,
@@ -743,6 +768,14 @@ export function triggerBossFight(state: GameState, rng: Rng = Math.random): Game
       ...state.log,
       `💀 BOSS FIGHT! Wchodzi podwójna fala (${bossWave.length} szt., ${pts}/${budget} pkt). Brak dalszych posiłków!`,
     ].slice(-15),
+  };
+
+  return {
+    ...nextState,
+    story: {
+      ...nextState.story,
+      act3: generateAct3Offline(nextState, 'boss', rng),
+    },
   };
 }
 

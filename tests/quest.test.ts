@@ -24,6 +24,7 @@ import {
   parseHeroRoster,
   resetParserIds,
 } from '../src/parser.ts';
+import { buildLlmStoryPrompt, generateAct3Offline } from '../src/story.ts';
 import type { Rng } from '../src/types.ts';
 
 function seqRng(values: number[]): Rng {
@@ -259,5 +260,47 @@ describe('opr-quest-ai engine', () => {
     state = revealSearchToken(state, firstTokId, seqRng([0.5, 0.2]));
     assert.equal(state.searchTokens[0].revealed, true);
     assert.ok(state.searchTokens[0].resultText);
+  });
+
+  it('generuje 3-aktowa fabule (Akt I Briefing, Akt II Secondary, Akt III Boss/Epilog) oraz prompt LLM', () => {
+    resetParserIds();
+    const heroes = parseHeroRoster(SAMPLE_HERO_TEXT).heroes;
+    const collection = parseEnemyCollection(SAMPLE_GREENSKINS_TEXT).enemies;
+
+    let state = {
+      ...createInitialGameState('star_quest'),
+      heroes,
+      collectionTitle: 'Greenskins QUEST',
+      collection,
+    };
+
+    state = generateMissionPrep(state, seqRng([0.2, 0.4, 0.6]));
+    assert.ok(state.story.act1);
+    assert.equal(state.story.act1?.paragraphs.length, 3);
+    assert.match(state.story.act1?.paragraphs[0] ?? '', /Watcher of the Sacred Flame/);
+    assert.match(state.story.act1?.quote ?? '', /Watcher of the Sacred Flame/);
+
+    const prompt = buildLlmStoryPrompt(state, 1);
+    assert.match(prompt, /Watcher of the Sacred Flame/);
+    assert.match(prompt, /Greenskins QUEST/);
+    assert.match(prompt, /Star Quest/);
+
+    state = startMissionPlay(state, seqRng([0.3, 0.3]));
+    state = {
+      ...state,
+      primary: state.primary ? { ...state.primary, completed: true } : null,
+      primaryCompletedThisRound: true,
+    };
+    state = endMissionRound(state, seqRng([0.2, 0.5]));
+    assert.ok(state.story.act2);
+    assert.equal(state.story.act2?.act, 2);
+
+    const epilogue = generateAct3Offline(state, 'epilogue', seqRng([0.1]));
+    assert.equal(epilogue.act, 3);
+    assert.match(epilogue.title, /Epilog/);
+
+    state = triggerBossFight(state, seqRng([0.2, 0.4]));
+    assert.ok(state.story.act3);
+    assert.match(state.story.act3?.title ?? '', /Boss Fight/);
   });
 });

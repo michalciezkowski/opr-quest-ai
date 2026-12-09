@@ -13,6 +13,7 @@ const tsFilesInOrder = [
   'data.ts',
   'glossary.ts',
   'parser.ts',
+  'story.ts',
   'engine.ts',
   'storage.ts',
   'ui-helpers.ts',
@@ -24,7 +25,7 @@ const tsFilesInOrder = [
 function stripModuleSyntax(jsCode: string): string {
   return jsCode
     .replace(/^\s*import\s[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
-    .replace(/^\s*export\s+(?=(?:const|let|var|function|class)\b)/gm, '');
+    .replace(/^\s*export\s+(?=(?:const|let|var|async\s+function|function|class)\b)/gm, '');
 }
 
 function buildBundle(): string {

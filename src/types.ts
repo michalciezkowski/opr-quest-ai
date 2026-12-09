@@ -179,6 +179,23 @@ export interface SavedCollectionPreset {
   updatedAt: number;
 }
 
+export interface StoryAct {
+  act: 1 | 2 | 3;
+  title: string;
+  location: string;
+  paragraphs: string[];
+  quote: string;
+  source: 'offline' | 'gemini';
+}
+
+export interface MissionStory {
+  operationName: string;
+  location: string;
+  act1: StoryAct | null;
+  act2: StoryAct | null;
+  act3: StoryAct | null;
+}
+
 export interface GameState {
   system: QuestSystem;
   phase: AppPhase;
@@ -199,6 +216,7 @@ export interface GameState {
   enemies: ActiveEnemy[];
   activeEnemyId: string | null;
   lastCasterRoll: { enemyId: string; spellNum: number } | null;
+  story: MissionStory;
   log: string[];
 }
 

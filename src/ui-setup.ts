@@ -15,7 +15,13 @@ import type {
   SavedCollectionPreset,
   SavedHeroPreset,
 } from './types.ts';
-import { escapeHtml, renderBoardMap, renderWeaponsWithTips } from './ui-helpers.ts';
+import {
+  escapeHtml,
+  renderBoardMap,
+  renderStoryChronicle,
+  renderWeaponsWithTips,
+} from './ui-helpers.ts';
+import type { StoryUiContext } from './ui-helpers.ts';
 
 export interface SetupDrafts {
   heroDraft: string;
@@ -190,7 +196,7 @@ export function renderSetupPhase(state: GameState, drafts: SetupDrafts): string 
   `;
 }
 
-export function renderMissionPrepPhase(state: GameState): string {
+export function renderMissionPrepPhase(state: GameState, storyCtx: StoryUiContext): string {
   const waveBudget = getWaveBudget(state.heroes, state.difficulty, false);
   const sentriesPts = state.enemies.reduce((s, e) => s + e.points, 0);
   const primary = state.primary;
@@ -231,6 +237,8 @@ export function renderMissionPrepPhase(state: GameState): string {
         Rozpocznij Misję (Runda 1) →
       </button>
     </div>
+
+    ${renderStoryChronicle(state, storyCtx, false)}
 
     <div class="prep-grid">
       <section class="panel">

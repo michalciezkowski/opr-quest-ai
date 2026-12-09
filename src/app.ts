@@ -26,14 +26,24 @@ import {
   parseHeroRoster,
 } from './parser.ts';
 import {
+  buildLlmStoryPrompt,
+  createEmptyStory,
+  enhanceStoryActWithGemini,
+  generateAct1Offline,
+  generateAct2Offline,
+  generateAct3Offline,
+} from './story.ts';
+import {
   clearSavedGameState,
   deleteCollectionPreset,
   deleteHeroPreset,
   loadCollectionPresets,
   loadGameState,
+  loadGeminiApiKey,
   loadHeroPresets,
   saveCollectionPreset,
   saveGameState,
+  saveGeminiApiKey,
   saveHeroPreset,
 } from './storage.ts';
 import type {
@@ -94,7 +104,10 @@ Great Weapon (A3, AP(2))`;
 
 const MAX_UNDO = 30;
 
-let state: GameState = loadGameState() ?? createInitialGameState('star_quest');
+const loadedState = loadGameState();
+let state: GameState = loadedState
+  ? { ...loadedState, story: loadedState.story ?? createEmptyStory() }
+  : createInitialGameState('star_quest');
 let undoStack: GameState[] = [];
 let heroDraft = '';
 let collectionDraft = '';
@@ -102,6 +115,9 @@ let heroWarning = '';
 let collectionWarning = '';
 let heroPresets = loadHeroPresets();
 let collectionPresets = loadCollectionPresets();
+let geminiApiKey = loadGeminiApiKey();
+let loadingStoryAct: 1 | 2 | 3 | null = null;
+let storyNotice = '';
 
 function pushUndo(): void {
   undoStack.push(JSON.parse(JSON.stringify(state)) as GameState);
@@ -116,6 +132,12 @@ function persistAndRender(): void {
   const root = document.getElementById('app');
   if (!root) return;
 
+  const storyCtx = {
+    geminiKeySet: Boolean(geminiApiKey),
+    loadingAct: loadingStoryAct,
+    storyNotice,
+  };
+
   let body = '';
   if (state.phase === 'setup') {
     body = renderSetupPhase(state, {
@@ -127,9 +149,9 @@ function persistAndRender(): void {
       collectionPresets,
     });
   } else if (state.phase === 'mission_prep') {
-    body = renderMissionPrepPhase(state);
+    body = renderMissionPrepPhase(state, storyCtx);
   } else {
-    body = renderPlayPhase(state, undoStack.length > 0);
+    body = renderPlayPhase(state, undoStack.length > 0, storyCtx);
   }
 
   root.innerHTML = `${renderHeader(state)}<main>${body}</main>`;
@@ -422,13 +444,112 @@ function handleAction(el: HTMLElement): void {
       if (state.secondary) return;
       pushUndo();
       const sec = buildSecondaryObjective(state.heroes);
-      state = {
+      const nextState: GameState = {
         ...state,
         secondary: sec,
         primaryCompletedThisRound: false,
         log: [...state.log, `⭐ Wylosowano Secondary: ${sec.code} ${sec.title}.`].slice(-15),
       };
+      state = {
+        ...nextState,
+        story: { ...nextState.story, act2: generateAct2Offline(nextState) },
+      };
       persistAndRender();
+      break;
+    }
+    case 'reroll-story-act': {
+      const actNum = Number.parseInt(el.getAttribute('data-act') ?? '1', 10) as 1 | 2 | 3;
+      storyNotice = '';
+      if (actNum === 1) {
+        const nextStory = generateAct1Offline(state);
+        state = {
+          ...state,
+          story: { ...state.story, operationName: nextStory.operationName, location: nextStory.location, act1: nextStory.act1 },
+        };
+      } else if (actNum === 2) {
+        state = { ...state, story: { ...state.story, act2: generateAct2Offline(state) } };
+      } else if (actNum === 3) {
+        const mode = state.challenges.bossFightTriggered ? 'boss' : 'epilogue';
+        state = { ...state, story: { ...state.story, act3: generateAct3Offline(state, mode) } };
+      }
+      persistAndRender();
+      break;
+    }
+    case 'generate-epilogue': {
+      storyNotice = '';
+      state = {
+        ...state,
+        story: { ...state.story, act3: generateAct3Offline(state, 'epilogue') },
+      };
+      persistAndRender();
+      break;
+    }
+    case 'copy-story-prompt': {
+      const actNum = Number.parseInt(el.getAttribute('data-act') ?? '1', 10) as 1 | 2 | 3;
+      const prompt = buildLlmStoryPrompt(state, actNum);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard
+          .writeText(prompt)
+          .then(() => {
+            storyNotice = `📋 Skopiowano prompt dla Aktu ${actNum} do schowka! Możesz go wkleić do Gemini / ChatGPT.`;
+            persistAndRender();
+          })
+          .catch(() => {
+            window.prompt('Skopiuj prompt:', prompt);
+          });
+      } else {
+        window.prompt('Skopiuj prompt:', prompt);
+      }
+      break;
+    }
+    case 'configure-gemini-key': {
+      const input = window.prompt(
+        'Podaj swój klucz Gemini API (z Google AI Studio — zostanie zapisany wyłącznie lokalnie w Twojej przeglądarce). Zostaw puste, aby usunąć klucz:',
+        geminiApiKey,
+      );
+      if (input === null) return;
+      geminiApiKey = input.trim();
+      saveGeminiApiKey(geminiApiKey);
+      storyNotice = geminiApiKey
+        ? '🔑 Zapisano klucz Gemini API w localStorage.'
+        : '🔑 Usunięto klucz Gemini API.';
+      persistAndRender();
+      break;
+    }
+    case 'enhance-story-gemini': {
+      const actNum = Number.parseInt(el.getAttribute('data-act') ?? '1', 10) as 1 | 2 | 3;
+      if (!geminiApiKey) {
+        const input = window.prompt(
+          'Aby ulepszyć fabułę przez Gemini AI, podaj swój klucz Gemini API (zostanie zapisany w localStorage):',
+          '',
+        );
+        if (!input?.trim()) return;
+        geminiApiKey = input.trim();
+        saveGeminiApiKey(geminiApiKey);
+      }
+      loadingStoryAct = actNum;
+      storyNotice = '';
+      persistAndRender();
+
+      enhanceStoryActWithGemini(geminiApiKey, state, actNum)
+        .then((enhanced) => {
+          loadingStoryAct = null;
+          storyNotice = `✨ Akt ${actNum} został wygenerowany przez Gemini AI!`;
+          if (actNum === 1) {
+            state = { ...state, story: { ...state.story, act1: enhanced } };
+          } else if (actNum === 2) {
+            state = { ...state, story: { ...state.story, act2: enhanced } };
+          } else {
+            state = { ...state, story: { ...state.story, act3: enhanced } };
+          }
+          persistAndRender();
+        })
+        .catch((err: unknown) => {
+          loadingStoryAct = null;
+          const msg = err instanceof Error ? err.message : String(err);
+          storyNotice = `⚠️ Błąd Gemini API: ${msg}`;
+          persistAndRender();
+        });
       break;
     }
     case 'obj-token-delta': {

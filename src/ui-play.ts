@@ -17,8 +17,10 @@ import {
   renderBoardMap,
   renderRuleToken,
   renderRulesWithTips,
+  renderStoryChronicle,
   renderWeaponsWithTips,
 } from './ui-helpers.ts';
+import type { StoryUiContext } from './ui-helpers.ts';
 
 const STATUS_CONDITIONS: Array<{ id: StatusCondition; label: string }> = [
   { id: 'afflicted', label: 'Afflicted' },
@@ -303,7 +305,11 @@ function renderEnemyCard(enemy: ActiveEnemy, isActive: boolean): string {
   `;
 }
 
-export function renderPlayPhase(state: GameState, canUndo: boolean): string {
+export function renderPlayPhase(
+  state: GameState,
+  canUndo: boolean,
+  storyCtx: StoryUiContext,
+): string {
   const onTable = state.enemies.filter((e) => e.ambushRoundsLeft === 0);
   const inAmbush = state.enemies.filter((e) => e.ambushRoundsLeft > 0);
   const readyAi = onTable.filter((e) => e.activity === 'ready').length;
@@ -375,6 +381,8 @@ export function renderPlayPhase(state: GameState, canUndo: boolean): string {
     </div>
 
     ${eventBanner}
+
+    ${renderStoryChronicle(state, storyCtx, true)}
 
     <section class="missions-panel">
       <div class="missions-header">

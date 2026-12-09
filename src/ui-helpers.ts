@@ -1,7 +1,7 @@
 import { SYSTEM_LABELS } from './data.ts';
 import { formatLocationLabel } from './engine.ts';
 import { lookupRuleDescription, splitTopLevelCommaList } from './glossary.ts';
-import type { BoardLocation, GameState, TableCorner, TableQuarter } from './types.ts';
+import type { BoardLocation, GameState, StoryAct, TableCorner, TableQuarter } from './types.ts';
 
 export function escapeHtml(text: string): string {
   return text
@@ -249,6 +249,101 @@ export function renderBoardMap(state: GameState, interactiveTokens = false): str
           : ''
       }
     </div>
+  `;
+}
+
+export interface StoryUiContext {
+  geminiKeySet: boolean;
+  loadingAct: 1 | 2 | 3 | null;
+  storyNotice: string;
+}
+
+function renderStoryActCard(act: StoryAct, ctx: StoryUiContext): string {
+  const isBusy = ctx.loadingAct === act.act;
+  const sourceBadge =
+    act.source === 'gemini'
+      ? '<span class="badge badge-activated">✨ Gemini AI</span>'
+      : '<span class="badge badge-role">Offline</span>';
+
+  return `
+    <div class="story-act-card">
+      <div class="actions-row" style="margin-bottom:6px">
+        <div>
+          <strong class="story-act-title">${escapeHtml(act.title)}</strong>
+          ${act.location ? `<span class="verify-meta"> • 📍 ${escapeHtml(act.location)}</span>` : ''}
+        </div>
+        <div class="actions-group">
+          ${sourceBadge}
+          <button type="button" class="btn btn-sm" data-action="reroll-story-act" data-act="${act.act}" ${isBusy ? 'disabled' : ''}>🎲 Inna wersja</button>
+          <button type="button" class="btn btn-sm btn-primary" data-action="enhance-story-gemini" data-act="${act.act}" ${isBusy ? 'disabled' : ''}>
+            ${isBusy ? '⏳ Generuję...' : '✨ Ulepsz (Gemini)'}
+          </button>
+          <button type="button" class="btn btn-sm" data-action="copy-story-prompt" data-act="${act.act}" title="Skopiuj gotowy prompt z kontekstem misji do wklejenia do dowolnego AI">📋 Prompt</button>
+        </div>
+      </div>
+      <div class="story-paragraphs">
+        ${act.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
+      </div>
+      ${act.quote ? `<blockquote class="story-quote">${escapeHtml(act.quote)}</blockquote>` : ''}
+    </div>
+  `;
+}
+
+export function renderStoryChronicle(
+  state: GameState,
+  ctx: StoryUiContext,
+  collapsible: boolean,
+): string {
+  const story = state.story ?? { operationName: '', location: '', act1: null, act2: null, act3: null };
+  const acts: StoryAct[] = [story.act1, story.act2, story.act3].filter(
+    (a): a is StoryAct => a !== null,
+  );
+
+  if (acts.length === 0) return '';
+
+  const canGenerateEpilogue =
+    state.phase === 'play' && Boolean(state.primary?.completed) && !story.act3;
+
+  const innerHtml = `
+    ${ctx.storyNotice ? `<div class="alert alert-info" style="margin-bottom:8px">${escapeHtml(ctx.storyNotice)}</div>` : ''}
+    <div class="story-acts-list">
+      ${acts.map((a) => renderStoryActCard(a, ctx)).join('')}
+    </div>
+    <div class="story-footer actions-row">
+      <div class="actions-group">
+        <button type="button" class="btn btn-sm" data-action="configure-gemini-key">
+          🔑 ${ctx.geminiKeySet ? 'Klucz Gemini API (zapisany)' : 'Dodaj klucz Gemini API (opcjonalnie)'}
+        </button>
+        ${
+          canGenerateEpilogue
+            ? '<button type="button" class="btn btn-sm btn-success" data-action="generate-epilogue">📜 Wygeneruj Epilog Misji (Akt III)</button>'
+            : ''
+        }
+      </div>
+      <span class="verify-meta">Klucz API zapisywany wyłącznie lokalnie w Twojej przeglądarce (localStorage).</span>
+    </div>
+  `;
+
+  if (collapsible) {
+    return `
+      <details class="story-panel" ${story.act2 || story.act3 ? 'open' : ''}>
+        <summary class="story-summary">
+          <span>📖 Kronika Misji: <strong>${escapeHtml(story.operationName || 'Raport Operacji')}</strong> (${acts.length}/3 akty)</span>
+          <span class="verify-meta">Kliknij, aby rozwinąć / zwinąć</span>
+        </summary>
+        <div class="story-panel-body">${innerHtml}</div>
+      </details>
+    `;
+  }
+
+  return `
+    <section class="panel story-panel" style="margin-bottom:14px">
+      <div class="actions-row" style="margin-bottom:10px">
+        <h2>📖 Raport Fabularny Misji — ${escapeHtml(story.operationName || 'Briefing')}</h2>
+        <span class="verify-meta">Gotowe do przeczytania na głos przed startem</span>
+      </div>
+      ${innerHtml}
+    </section>
   `;
 }
 

@@ -1174,6 +1174,79 @@ textarea {
   color: #e2e8f0;
 }
 
+/* Story Chronicle */
+.story-panel {
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.88), rgba(16, 23, 35, 0.96));
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: var(--radius);
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+
+details.story-panel {
+  padding: 0;
+}
+
+.story-summary {
+  padding: 11px 16px;
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.92rem;
+  color: #e2e8f0;
+  list-style: none;
+}
+
+.story-panel-body {
+  padding: 0 16px 14px;
+}
+
+.story-acts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.story-act-card {
+  background: rgba(11, 16, 24, 0.72);
+  border: 1px solid var(--border);
+  border-left: 3px solid #60a5fa;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.story-act-title {
+  font-size: 0.94rem;
+  color: #dbeafe;
+}
+
+.story-paragraphs p {
+  margin: 6px 0;
+  font-size: 0.87rem;
+  color: #e2e8f0;
+  line-height: 1.55;
+}
+
+.story-quote {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-left: 2px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.08);
+  border-radius: 0 6px 6px 0;
+  font-style: italic;
+  font-size: 0.84rem;
+  color: #fde68a;
+}
+
+.story-footer {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(42, 57, 80, 0.7);
+}
+
 @media (max-width: 960px) {
   .setup-two-col,
   .prep-grid,
