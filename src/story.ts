@@ -141,21 +141,58 @@ const FLAVOR_BY_SYSTEM: Record<QuestSystem, SettingFlavor> = {
   },
 };
 
+const THREAT_DESCRIPTIONS: Record<1 | 2 | 3 | 4, string> = {
+  1: 'niewielki patrol zwiadowczy',
+  2: 'umiarkowane, dobrze zorganizowane siły',
+  3: 'poważne, silnie uzbrojone zgrupowanie',
+  4: 'przytłaczająca, legendarna potęga wroga',
+};
+
+export function cleanCollectionNameForStory(rawTitle: string): string {
+  const withoutBrackets = rawTitle.replace(/\[[^\]]*\]/g, '').trim();
+  if (!withoutBrackets) return 'nieznane siły wroga';
+  // ArmyForge format: "<List Name> - <Army Book 1 (v3.6.1)>, <Army Book 2 (v3.6.1)>"
+  const beforeDash = withoutBrackets.split(/\s+-\s+/)[0].trim();
+  const withoutVersions = beforeDash.replace(/\(\s*v?\d+(?:\.\d+)*\s*\)/gi, '').trim();
+  const withoutQuestTag = withoutVersions.replace(/\b(?:QUEST|AI)\b/gi, '').replace(/\s{2,}/g, ' ').trim();
+  return withoutQuestTag || withoutVersions || 'nieznane siły wroga';
+}
+
+export function cleanUnitNameForStory(name: string): string {
+  return name.replace(/\s*#\d+\s*$/, '').trim();
+}
+
+function formatPolishList(items: string[]): string {
+  if (items.length === 0) return '';
+  if (items.length === 1) return items[0];
+  return `${items.slice(0, -1).join(', ')} i ${items[items.length - 1]}`;
+}
+
+function formatSearchTokensPolish(count: number): string {
+  if (count === 1) return '1 punkt zwiadowczy';
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return `${count} punkty zwiadowcze`;
+  }
+  return `${count} punktów zwiadowczych`;
+}
+
 function describeEnemyIntel(state: GameState): string {
-  const colName = state.collectionTitle
-    ? state.collectionTitle.replace(/\[.*?\]/g, '').trim()
-    : 'nieznane siły wroga';
+  const colName = cleanCollectionNameForStory(state.collectionTitle);
+  const threat = THREAT_DESCRIPTIONS[state.difficulty];
   const sentries = state.enemies.filter((e) => e.waveNumber === 0);
   const bigThreats = sentries.filter((e) => e.toughValue >= 9 || e.casterLevel !== null);
-  const names = (bigThreats.length > 0 ? bigThreats : sentries)
-    .slice(0, 3)
-    .map((e) => e.name);
+  const rawNames = (bigThreats.length > 0 ? bigThreats : sentries).map((e) =>
+    cleanUnitNameForStory(e.name),
+  );
+  const uniqueNames = Array.from(new Set(rawNames)).slice(0, 3);
 
-  if (names.length === 0) {
-    return `Zwiad potwierdza obecność sił przeciwnika (${colName}), patrolujących okolicę na poziomie zagrożenia: ${DIFFICULTY_INFO[state.difficulty].name}.`;
+  if (uniqueNames.length === 0) {
+    return `Zwiad potwierdza obecność sił ${colName} — to ${threat} patrolujące okolicę.`;
   }
 
-  return `Zwiad zidentyfikował wrogie zgrupowanie (${colName}) na poziomie zagrożenia: ${DIFFICULTY_INFO[state.difficulty].name}. W sektorze dostrzeżono już pierwszych wartowników — w tym ${names.join(', ')} — a kolejne fale posiłków są w pełnej gotowości.`;
+  return `Zwiad rozpoznał siły ${colName} — to ${threat}. W okolicy dostrzeżono już pierwszych wartowników (${formatPolishList(uniqueNames)}), a kolejne oddziały wroga pozostają w gotowości.`;
 }
 
 function describeConditions(state: GameState): string {
@@ -189,7 +226,7 @@ export function generateAct1Offline(state: GameState, rng: Rng = Math.random): M
 
   const partyNames =
     state.heroes.length > 0
-      ? state.heroes.map((h) => (h.heroClass ? `${h.name} (${h.heroClass})` : h.name)).join(', ')
+      ? formatPolishList(state.heroes.map((h) => h.name))
       : 'Drużyna Bohaterów';
   const speaker = state.heroes.length > 0 ? pickStoryItem(state.heroes, rng) : null;
   const quoteText = pickStoryItem(flavor.heroQuotes, rng);
@@ -197,7 +234,7 @@ export function generateAct1Offline(state: GameState, rng: Rng = Math.random): M
 
   const p1 = `${loc.desc}${describeConditions(state)} Na skraju strefy zbiórki zajmują pozycje ${partyNames}, gotowi wkroczyć na teren wroga.`;
   const p2 = `${hook} ${describeEnemyIntel(state)}`;
-  const p3 = `W terenie rozrzucono ${state.searchTokens.length} punktów zwiadowczych (Search Tokens), które mogą kryć cenne zasoby albo śmiertelne pułapki. Każda runda zwłoki zwiększa czujność nieprzyjaciela — liczy się precyzja i tempo.`;
+  const p3 = `W terenie rozrzucono ${formatSearchTokensPolish(state.searchTokens.length)}, które mogą kryć cenne zasoby albo śmiertelne pułapki. Każda runda zwłoki zwiększa czujność nieprzyjaciela — liczy się precyzja i tempo.`;
 
   return {
     operationName,
@@ -248,13 +285,16 @@ export function generateAct3Offline(
 
   if (mode === 'boss') {
     const esc = pickStoryItem(flavor.bossEscalations, rng);
-    const bossUnits = state.enemies
-      .filter((e) => e.isBossWave)
-      .slice(0, 4)
-      .map((e) => e.name);
+    const bossUnits = Array.from(
+      new Set(
+        state.enemies
+          .filter((e) => e.isBossWave)
+          .map((e) => cleanUnitNameForStory(e.name)),
+      ),
+    ).slice(0, 4);
     const p2 =
       bossUnits.length > 0
-        ? `Na czele finałowego uderzenia kroczą: ${bossUnits.join(', ')}. Pokonanie całej fali zapewni podwójną nagrodę XP i zapisze ten bój w kronikach.`
+        ? `Na czele finałowego uderzenia kroczą: ${formatPolishList(bossUnits)}. Pokonanie całej fali zapewni podwójną nagrodę XP i zapisze ten bój w kronikach.`
         : 'To ostatnie, decydujące starcie — żadnych kolejnych posiłków, tylko wy i elita przeciwnika.';
 
     return {
@@ -294,12 +334,12 @@ export function generateAct3Offline(
 export function buildLlmStoryPrompt(state: GameState, act: 1 | 2 | 3): string {
   const sys = SYSTEM_LABELS[state.system];
   const heroesList = state.heroes
-    .map((h) => `${h.name} (${h.heroClass || 'Hero'}, ${h.faction || 'brak frakcji'}, Lvl ${h.level}, broń: ${h.weapons})`)
+    .map((h) => `${h.name} (broń: ${h.weapons})`)
     .join('; ');
-  const enemiesList = state.enemies
-    .slice(0, 8)
-    .map((e) => `${e.name} (${e.points} pkt)`)
-    .join(', ');
+  const enemiesList = Array.from(
+    new Set(state.enemies.slice(0, 8).map((e) => cleanUnitNameForStory(e.name))),
+  ).join(', ');
+  const colName = cleanCollectionNameForStory(state.collectionTitle);
 
   const actInstruction =
     act === 1
@@ -315,8 +355,8 @@ export function buildLlmStoryPrompt(state: GameState, act: 1 | 2 | 3): string {
     `Styl: mroczny ${state.system === 'star_quest' ? 'grimdark sci-fi (Sektor Syriusza)' : 'dark fantasy (Tyria)'}, bez zbędnego lania wody — gotowe do przeczytania na głos nad stołem.`,
     `Lokacja: ${state.story.location || 'losowa strefa działań'}.`,
     `Drużyna Bohaterów: ${heroesList || 'brak'}.`,
-    `Kolekcja wrogów: ${state.collectionTitle || 'nieznani'} (obecnie na stole: ${enemiesList || 'brak'}).`,
-    `Poziom trudności: ${DIFFICULTY_INFO[state.difficulty].name}.`,
+    `Przeciwnicy: ${colName} (obecnie na stole: ${enemiesList || 'brak'}).`,
+    `Skala zagrożenia: ${THREAT_DESCRIPTIONS[state.difficulty]}.`,
     `Warunki: pora dnia=${TIME_OF_DAY_INFO[state.challenges.timeOfDay].label}, pogoda=${WEATHER_INFO[state.challenges.weather].label}.`,
     actInstruction,
     'Napisz po prostu gotowy tekst (2–3 akapity oddzielone pustą linią, a na końcu osobna linia z cytatem w cudzysłowie i imieniem Bohatera).',

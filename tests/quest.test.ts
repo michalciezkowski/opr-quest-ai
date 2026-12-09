@@ -26,6 +26,8 @@ import {
 } from '../src/parser.ts';
 import {
   buildLlmStoryPrompt,
+  cleanCollectionNameForStory,
+  cleanUnitNameForStory,
   generateAct3Offline,
   parsePastedStoryText,
 } from '../src/story.ts';
@@ -274,19 +276,26 @@ describe('opr-quest-ai engine', () => {
     let state = {
       ...createInitialGameState('star_quest'),
       heroes,
-      collectionTitle: 'Greenskins QUEST',
+      collectionTitle: 'Greenskins QUEST - Goblins (v3.6.1), Orcs (v3.6.1) [AOFQAI 945pts] [18 Units]',
       collection,
     };
+
+    assert.equal(cleanCollectionNameForStory(state.collectionTitle), 'Greenskins');
+    assert.equal(cleanUnitNameForStory('Warrior #2'), 'Warrior');
 
     state = generateMissionPrep(state, seqRng([0.2, 0.4, 0.6]));
     assert.ok(state.story.act1);
     assert.equal(state.story.act1?.paragraphs.length, 3);
     assert.match(state.story.act1?.paragraphs[0] ?? '', /Watcher of the Sacred Flame/);
+    assert.doesNotMatch(state.story.act1?.paragraphs[0] ?? '', /\(Sentinel\)/);
+    assert.doesNotMatch(state.story.act1?.paragraphs[1] ?? '', /v3\.6\.1/);
+    assert.doesNotMatch(state.story.act1?.paragraphs[1] ?? '', /#\d+/);
+    assert.doesNotMatch(state.story.act1?.paragraphs[1] ?? '', /Poziom 2/);
     assert.match(state.story.act1?.quote ?? '', /Watcher of the Sacred Flame/);
 
     const prompt = buildLlmStoryPrompt(state, 1);
     assert.match(prompt, /Watcher of the Sacred Flame/);
-    assert.match(prompt, /Greenskins QUEST/);
+    assert.match(prompt, /Greenskins/);
     assert.match(prompt, /Star Quest/);
 
     state = startMissionPlay(state, seqRng([0.3, 0.3]));
