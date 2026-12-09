@@ -879,7 +879,17 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+}
+
+.pick-assign-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 5px;
 }
 
 .revealed-tokens-list {
@@ -1981,7 +1991,7 @@ function parseEnemyCollection(rawText        )                        {
 }
 
 // --- story.ts ---
-function pickRandom   (items              , rng      = Math.random)    {
+function pickStoryItem   (items              , rng      = Math.random)    {
   const raw = rng();
   const clamped = Number.isFinite(raw) ? Math.min(Math.max(raw, 0), 0.999999999) : 0;
   return items[Math.floor(clamped * items.length)];
@@ -2155,8 +2165,8 @@ function createEmptyStory()               {
 }
 function generateAct1Offline(state           , rng      = Math.random)               {
   const flavor = FLAVOR_BY_SYSTEM[state.system];
-  const operationName = pickRandom(flavor.operations, rng);
-  const loc = pickRandom(flavor.locations, rng);
+  const operationName = pickStoryItem(flavor.operations, rng);
+  const loc = pickStoryItem(flavor.locations, rng);
   const primaryCode = state.primary?.code ?? 'P1';
   const hook = flavor.hooks[primaryCode] ?? flavor.hooks.P1;
 
@@ -2164,8 +2174,8 @@ function generateAct1Offline(state           , rng      = Math.random)          
     state.heroes.length > 0
       ? state.heroes.map((h) => (h.heroClass ? `${h.name} (${h.heroClass})` : h.name)).join(', ')
       : 'Drużyna Bohaterów';
-  const speaker = state.heroes.length > 0 ? pickRandom(state.heroes, rng) : null;
-  const quoteText = pickRandom(flavor.heroQuotes, rng);
+  const speaker = state.heroes.length > 0 ? pickStoryItem(state.heroes, rng) : null;
+  const quoteText = pickStoryItem(flavor.heroQuotes, rng);
   const quote = speaker ? `${quoteText} — ${speaker.name}` : quoteText;
 
   const p1 = `${loc.desc}${describeConditions(state)} Na skraju strefy zbiórki zajmują pozycje ${partyNames}, gotowi wkroczyć na teren wroga.`;
@@ -2192,7 +2202,7 @@ function generateAct2Offline(state           , rng      = Math.random)          
   const secCode = state.secondary?.code ?? 'S1';
   const twist = flavor.secondaryTwists[secCode] ?? flavor.secondaryTwists.S1;
   const targetHero = state.secondary?.targetHeroName;
-  const speaker = state.heroes.length > 0 ? pickRandom(state.heroes, rng) : null;
+  const speaker = state.heroes.length > 0 ? pickStoryItem(state.heroes, rng) : null;
 
   const p1 = `Główny cel (${state.primary?.title ?? 'Primary'}) został zrealizowany, lecz alarm w ${state.story.location || 'sektorze'} natychmiast eskaluje (Alertness +3)!`;
   const p2 = `${twist}${targetHero ? ` Sytuacja skupia się wokół pozycji, na której znajduje się ${targetHero}.` : ''}`;
@@ -2215,10 +2225,10 @@ function generateAct3Offline(
   rng      = Math.random,
 )           {
   const flavor = FLAVOR_BY_SYSTEM[state.system];
-  const speaker = state.heroes.length > 0 ? pickRandom(state.heroes, rng) : null;
+  const speaker = state.heroes.length > 0 ? pickStoryItem(state.heroes, rng) : null;
 
   if (mode === 'boss') {
-    const esc = pickRandom(flavor.bossEscalations, rng);
+    const esc = pickStoryItem(flavor.bossEscalations, rng);
     const bossUnits = state.enemies
       .filter((e) => e.isBossWave)
       .slice(0, 4)
@@ -2240,7 +2250,7 @@ function generateAct3Offline(
     };
   }
 
-  const epi = pickRandom(flavor.epilogues, rng);
+  const epi = pickStoryItem(flavor.epilogues, rng);
   const completedSec = state.secondary?.completed
     ? `Udało się również zrealizować cel poboczny (${state.secondary.title}), maksymalizując zyski drużyny.`
     : 'Drużyna postawiła na bezpieczną ewakuację po wypełnieniu głównego rozkazu.';
@@ -3622,12 +3632,10 @@ function renderBoardMap(state           , interactiveTokens = false)         {
     const spawnedHere = state.enemies.filter(
       (e) => e.ambushRoundsLeft === 0 && matchesLocation(e.spawnLocation, kind, idx),
     );
-    if (spawnedHere.length > 0) {
-      const label =
-        spawnedHere.length <= 2
-          ? spawnedHere.map((e) => e.name).join(', ')
-          : `${spawnedHere.length} wrogów`;
-      chips.push(`<span class="map-chip chip-enemy">👾 ${escapeHtml(label)}</span>`);
+    for (const enemy of spawnedHere) {
+      chips.push(
+        `<span class="map-chip chip-enemy" title="${escapeHtml(`${enemy.name} (${enemy.points} pkt)`)}">👾 ${escapeHtml(enemy.name)}</span>`,
+      );
     }
 
     if (
@@ -3667,26 +3675,51 @@ function renderBoardMap(state           , interactiveTokens = false)         {
   );
   const pickHero =
     state.heroCorner.kind === 'pick_corner'
-      ? '<span class="map-chip chip-hero">🛡️ Start Bohaterów: wybierasz narożnik (5–6)</span>'
+      ? `<span class="pick-assign-group"><span class="map-chip chip-hero">🛡️ Start Bohaterów:</span>${([1, 2, 3, 4]                 )
+          .map(
+            (c) =>
+              `<button type="button" class="vp-btn" data-action="assign-hero-corner" data-corner="${c}">C${c}</button>`,
+          )
+          .join('')}</span>`
       : '';
 
   const pickBarItems           = [];
   if (pickHero) pickBarItems.push(pickHero);
   for (const tok of pickTokens) {
     const locTxt = formatLocationLabel(tok.location);
+    const isQuarter = tok.location.kind === 'pick_quarter';
+    const btns = ([1, 2, 3, 4]         )
+      .map(
+        (n) =>
+          `<button type="button" class="vp-btn" data-action="assign-token-loc" data-token-id="${tok.id}" data-loc-kind="${isQuarter ? 'quarter' : 'corner'}" data-loc-index="${n}">${isQuarter ? 'Q' : 'C'}${n}</button>`,
+      )
+      .join('');
     if (interactiveTokens && !tok.revealed) {
       pickBarItems.push(
-        `<button type="button" class="map-chip chip-token is-clickable" data-action="reveal-token" data-token-id="${tok.id}">🔍 Token (${escapeHtml(locTxt)})</button>`,
+        `<span class="pick-assign-group"><button type="button" class="map-chip chip-token is-clickable" data-action="reveal-token" data-token-id="${tok.id}">🔍 Token</button>${btns}</span>`,
       );
     } else if (tok.revealed) {
       pickBarItems.push(`<span class="map-chip chip-token is-revealed">✓ Odkryty (${escapeHtml(locTxt)})</span>`);
     } else {
-      pickBarItems.push(`<span class="map-chip chip-token">🔍 Token (${escapeHtml(locTxt)})</span>`);
+      pickBarItems.push(`<span class="pick-assign-group"><span class="map-chip chip-token">🔍 Token:</span>${btns}</span>`);
     }
   }
   for (const e of pickEnemies) {
+    const isQuarter = e.spawnLocation.kind === 'pick_quarter';
+    const btns = ([1, 2, 3, 4]         )
+      .map(
+        (n) =>
+          `<button type="button" class="vp-btn" data-action="assign-enemy-loc" data-enemy-id="${e.instanceId}" data-loc-kind="${isQuarter ? 'quarter' : 'corner'}" data-loc-index="${n}">${isQuarter ? 'Q' : 'C'}${n}</button>`,
+      )
+      .join('');
     pickBarItems.push(
-      `<span class="map-chip chip-enemy">👾 ${escapeHtml(e.name)} (${escapeHtml(formatLocationLabel(e.spawnLocation))})</span>`,
+      `<span class="pick-assign-group"><span class="map-chip chip-enemy">👾 ${escapeHtml(e.name)}:</span>${btns}</span>`,
+    );
+  }
+  const ambushEnemies = state.enemies.filter((e) => e.ambushRoundsLeft > 0);
+  for (const e of ambushEnemies) {
+    pickBarItems.push(
+      `<span class="map-chip chip-event">🪂 ${escapeHtml(e.name)} (Ambush: za ${e.ambushRoundsLeft}r)</span>`,
     );
   }
 
@@ -3792,10 +3825,10 @@ function renderStoryChronicle(
 
   if (collapsible) {
     return `
-      <details class="story-panel" ${story.act2 || story.act3 ? 'open' : ''}>
+      <details class="story-panel" open>
         <summary class="story-summary">
           <span>📖 Kronika Misji: <strong>${escapeHtml(story.operationName || 'Raport Operacji')}</strong> (${acts.length}/3 akty)</span>
-          <span class="verify-meta">Kliknij, aby rozwinąć / zwinąć</span>
+          <span class="verify-meta">Kliknij, aby zwinąć / rozwinąć</span>
         </summary>
         <div class="story-panel-body">${innerHtml}</div>
       </details>
@@ -4617,10 +4650,22 @@ Great Weapon (A3, AP(2))`;
 
 const MAX_UNDO = 30;
 
-const loadedState = loadGameState();
-let state            = loadedState
-  ? { ...loadedState, story: loadedState.story ?? createEmptyStory() }
-  : createInitialGameState('star_quest');
+function hydrateLoadedState(loaded                  )            {
+  if (!loaded) return createInitialGameState('star_quest');
+  let next            = { ...loaded, story: loaded.story ?? createEmptyStory() };
+  if (next.phase !== 'setup' && !next.story.act1) {
+    next = { ...next, story: generateAct1Offline(next) };
+  }
+  if (next.phase === 'play' && next.secondary && !next.story.act2) {
+    next = { ...next, story: { ...next.story, act2: generateAct2Offline(next) } };
+  }
+  if (next.phase === 'play' && next.challenges?.bossFightTriggered && !next.story.act3) {
+    next = { ...next, story: { ...next.story, act3: generateAct3Offline(next, 'boss') } };
+  }
+  return next;
+}
+
+let state            = hydrateLoadedState(loadGameState());
 let undoStack              = [];
 let heroDraft = '';
 let collectionDraft = '';
@@ -4679,6 +4724,9 @@ function handleAction(el             )       {
       const sys = el.getAttribute('data-system')                      ;
       if (sys !== 'star_quest' && sys !== 'aof_quest') return;
       state = { ...state, system: sys };
+      if (state.phase === 'mission_prep' && state.story.act1?.source === 'offline') {
+        state = { ...state, story: generateAct1Offline(state) };
+      }
       persistAndRender();
       break;
     }
@@ -4836,7 +4884,50 @@ function handleAction(el             )       {
     case 'reroll-sentries': {
       const budget = getWaveBudget(state.heroes, state.difficulty, false);
       const sentries = draftWaveFromCollection(state.collection, budget, 0, true, false);
-      state = { ...state, enemies: sentries };
+      const updated            = { ...state, enemies: sentries };
+      state =
+        updated.story.act1?.source === 'offline'
+          ? { ...updated, story: generateAct1Offline(updated) }
+          : updated;
+      persistAndRender();
+      break;
+    }
+    case 'assign-hero-corner': {
+      const c = Number.parseInt(el.getAttribute('data-corner') ?? '1', 10)               ;
+      if (c < 1 || c > 4) return;
+      state = { ...state, heroCorner: { kind: 'corner', index: c } };
+      persistAndRender();
+      break;
+    }
+    case 'assign-enemy-loc': {
+      const eid = el.getAttribute('data-enemy-id');
+      const kind = el.getAttribute('data-loc-kind');
+      const idx = Number.parseInt(el.getAttribute('data-loc-index') ?? '1', 10);
+      if (!eid || idx < 1 || idx > 4) return;
+      const loc                =
+        kind === 'quarter'
+          ? { kind: 'quarter', index: idx                 }
+          : { kind: 'corner', index: idx                };
+      state = {
+        ...state,
+        enemies: state.enemies.map((e) => (e.instanceId === eid ? { ...e, spawnLocation: loc } : e)),
+      };
+      persistAndRender();
+      break;
+    }
+    case 'assign-token-loc': {
+      const tid = el.getAttribute('data-token-id');
+      const kind = el.getAttribute('data-loc-kind');
+      const idx = Number.parseInt(el.getAttribute('data-loc-index') ?? '1', 10);
+      if (!tid || idx < 1 || idx > 4) return;
+      const loc                =
+        kind === 'quarter'
+          ? { kind: 'quarter', index: idx                 }
+          : { kind: 'corner', index: idx                };
+      state = {
+        ...state,
+        searchTokens: state.searchTokens.map((t) => (t.id === tid ? { ...t, location: loc } : t)),
+      };
       persistAndRender();
       break;
     }

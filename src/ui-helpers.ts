@@ -155,12 +155,10 @@ export function renderBoardMap(state: GameState, interactiveTokens = false): str
     const spawnedHere = state.enemies.filter(
       (e) => e.ambushRoundsLeft === 0 && matchesLocation(e.spawnLocation, kind, idx),
     );
-    if (spawnedHere.length > 0) {
-      const label =
-        spawnedHere.length <= 2
-          ? spawnedHere.map((e) => e.name).join(', ')
-          : `${spawnedHere.length} wrogów`;
-      chips.push(`<span class="map-chip chip-enemy">👾 ${escapeHtml(label)}</span>`);
+    for (const enemy of spawnedHere) {
+      chips.push(
+        `<span class="map-chip chip-enemy" title="${escapeHtml(`${enemy.name} (${enemy.points} pkt)`)}">👾 ${escapeHtml(enemy.name)}</span>`,
+      );
     }
 
     if (
@@ -200,26 +198,51 @@ export function renderBoardMap(state: GameState, interactiveTokens = false): str
   );
   const pickHero =
     state.heroCorner.kind === 'pick_corner'
-      ? '<span class="map-chip chip-hero">🛡️ Start Bohaterów: wybierasz narożnik (5–6)</span>'
+      ? `<span class="pick-assign-group"><span class="map-chip chip-hero">🛡️ Start Bohaterów:</span>${([1, 2, 3, 4] as TableCorner[])
+          .map(
+            (c) =>
+              `<button type="button" class="vp-btn" data-action="assign-hero-corner" data-corner="${c}">C${c}</button>`,
+          )
+          .join('')}</span>`
       : '';
 
   const pickBarItems: string[] = [];
   if (pickHero) pickBarItems.push(pickHero);
   for (const tok of pickTokens) {
     const locTxt = formatLocationLabel(tok.location);
+    const isQuarter = tok.location.kind === 'pick_quarter';
+    const btns = ([1, 2, 3, 4] as const)
+      .map(
+        (n) =>
+          `<button type="button" class="vp-btn" data-action="assign-token-loc" data-token-id="${tok.id}" data-loc-kind="${isQuarter ? 'quarter' : 'corner'}" data-loc-index="${n}">${isQuarter ? 'Q' : 'C'}${n}</button>`,
+      )
+      .join('');
     if (interactiveTokens && !tok.revealed) {
       pickBarItems.push(
-        `<button type="button" class="map-chip chip-token is-clickable" data-action="reveal-token" data-token-id="${tok.id}">🔍 Token (${escapeHtml(locTxt)})</button>`,
+        `<span class="pick-assign-group"><button type="button" class="map-chip chip-token is-clickable" data-action="reveal-token" data-token-id="${tok.id}">🔍 Token</button>${btns}</span>`,
       );
     } else if (tok.revealed) {
       pickBarItems.push(`<span class="map-chip chip-token is-revealed">✓ Odkryty (${escapeHtml(locTxt)})</span>`);
     } else {
-      pickBarItems.push(`<span class="map-chip chip-token">🔍 Token (${escapeHtml(locTxt)})</span>`);
+      pickBarItems.push(`<span class="pick-assign-group"><span class="map-chip chip-token">🔍 Token:</span>${btns}</span>`);
     }
   }
   for (const e of pickEnemies) {
+    const isQuarter = e.spawnLocation.kind === 'pick_quarter';
+    const btns = ([1, 2, 3, 4] as const)
+      .map(
+        (n) =>
+          `<button type="button" class="vp-btn" data-action="assign-enemy-loc" data-enemy-id="${e.instanceId}" data-loc-kind="${isQuarter ? 'quarter' : 'corner'}" data-loc-index="${n}">${isQuarter ? 'Q' : 'C'}${n}</button>`,
+      )
+      .join('');
     pickBarItems.push(
-      `<span class="map-chip chip-enemy">👾 ${escapeHtml(e.name)} (${escapeHtml(formatLocationLabel(e.spawnLocation))})</span>`,
+      `<span class="pick-assign-group"><span class="map-chip chip-enemy">👾 ${escapeHtml(e.name)}:</span>${btns}</span>`,
+    );
+  }
+  const ambushEnemies = state.enemies.filter((e) => e.ambushRoundsLeft > 0);
+  for (const e of ambushEnemies) {
+    pickBarItems.push(
+      `<span class="map-chip chip-event">🪂 ${escapeHtml(e.name)} (Ambush: za ${e.ambushRoundsLeft}r)</span>`,
     );
   }
 
@@ -326,10 +349,10 @@ export function renderStoryChronicle(
 
   if (collapsible) {
     return `
-      <details class="story-panel" ${story.act2 || story.act3 ? 'open' : ''}>
+      <details class="story-panel" open>
         <summary class="story-summary">
           <span>📖 Kronika Misji: <strong>${escapeHtml(story.operationName || 'Raport Operacji')}</strong> (${acts.length}/3 akty)</span>
-          <span class="verify-meta">Kliknij, aby rozwinąć / zwinąć</span>
+          <span class="verify-meta">Kliknij, aby zwinąć / rozwinąć</span>
         </summary>
         <div class="story-panel-body">${innerHtml}</div>
       </details>

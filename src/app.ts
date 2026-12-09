@@ -47,10 +47,13 @@ import {
   saveHeroPreset,
 } from './storage.ts';
 import type {
+  BoardLocation,
   DifficultyLevel,
   GameState,
   QuestSystem,
   StatusCondition,
+  TableCorner,
+  TableQuarter,
 } from './types.ts';
 import { attachTooltipEvents, hideRuleTooltip, renderHeader } from './ui-helpers.ts';
 import { renderPlayPhase } from './ui-play.ts';
@@ -104,10 +107,22 @@ Great Weapon (A3, AP(2))`;
 
 const MAX_UNDO = 30;
 
-const loadedState = loadGameState();
-let state: GameState = loadedState
-  ? { ...loadedState, story: loadedState.story ?? createEmptyStory() }
-  : createInitialGameState('star_quest');
+function hydrateLoadedState(loaded: GameState | null): GameState {
+  if (!loaded) return createInitialGameState('star_quest');
+  let next: GameState = { ...loaded, story: loaded.story ?? createEmptyStory() };
+  if (next.phase !== 'setup' && !next.story.act1) {
+    next = { ...next, story: generateAct1Offline(next) };
+  }
+  if (next.phase === 'play' && next.secondary && !next.story.act2) {
+    next = { ...next, story: { ...next.story, act2: generateAct2Offline(next) } };
+  }
+  if (next.phase === 'play' && next.challenges?.bossFightTriggered && !next.story.act3) {
+    next = { ...next, story: { ...next.story, act3: generateAct3Offline(next, 'boss') } };
+  }
+  return next;
+}
+
+let state: GameState = hydrateLoadedState(loadGameState());
 let undoStack: GameState[] = [];
 let heroDraft = '';
 let collectionDraft = '';
@@ -166,6 +181,9 @@ function handleAction(el: HTMLElement): void {
       const sys = el.getAttribute('data-system') as QuestSystem | null;
       if (sys !== 'star_quest' && sys !== 'aof_quest') return;
       state = { ...state, system: sys };
+      if (state.phase === 'mission_prep' && state.story.act1?.source === 'offline') {
+        state = { ...state, story: generateAct1Offline(state) };
+      }
       persistAndRender();
       break;
     }
@@ -323,7 +341,50 @@ function handleAction(el: HTMLElement): void {
     case 'reroll-sentries': {
       const budget = getWaveBudget(state.heroes, state.difficulty, false);
       const sentries = draftWaveFromCollection(state.collection, budget, 0, true, false);
-      state = { ...state, enemies: sentries };
+      const updated: GameState = { ...state, enemies: sentries };
+      state =
+        updated.story.act1?.source === 'offline'
+          ? { ...updated, story: generateAct1Offline(updated) }
+          : updated;
+      persistAndRender();
+      break;
+    }
+    case 'assign-hero-corner': {
+      const c = Number.parseInt(el.getAttribute('data-corner') ?? '1', 10) as TableCorner;
+      if (c < 1 || c > 4) return;
+      state = { ...state, heroCorner: { kind: 'corner', index: c } };
+      persistAndRender();
+      break;
+    }
+    case 'assign-enemy-loc': {
+      const eid = el.getAttribute('data-enemy-id');
+      const kind = el.getAttribute('data-loc-kind');
+      const idx = Number.parseInt(el.getAttribute('data-loc-index') ?? '1', 10);
+      if (!eid || idx < 1 || idx > 4) return;
+      const loc: BoardLocation =
+        kind === 'quarter'
+          ? { kind: 'quarter', index: idx as TableQuarter }
+          : { kind: 'corner', index: idx as TableCorner };
+      state = {
+        ...state,
+        enemies: state.enemies.map((e) => (e.instanceId === eid ? { ...e, spawnLocation: loc } : e)),
+      };
+      persistAndRender();
+      break;
+    }
+    case 'assign-token-loc': {
+      const tid = el.getAttribute('data-token-id');
+      const kind = el.getAttribute('data-loc-kind');
+      const idx = Number.parseInt(el.getAttribute('data-loc-index') ?? '1', 10);
+      if (!tid || idx < 1 || idx > 4) return;
+      const loc: BoardLocation =
+        kind === 'quarter'
+          ? { kind: 'quarter', index: idx as TableQuarter }
+          : { kind: 'corner', index: idx as TableCorner };
+      state = {
+        ...state,
+        searchTokens: state.searchTokens.map((t) => (t.id === tid ? { ...t, location: loc } : t)),
+      };
       persistAndRender();
       break;
     }

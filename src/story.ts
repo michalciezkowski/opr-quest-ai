@@ -6,7 +6,7 @@ import {
 } from './data.ts';
 import type { GameState, MissionStory, QuestSystem, Rng, StoryAct } from './types.ts';
 
-function pickRandom<T>(items: readonly T[], rng: Rng = Math.random): T {
+function pickStoryItem<T>(items: readonly T[], rng: Rng = Math.random): T {
   const raw = rng();
   const clamped = Number.isFinite(raw) ? Math.min(Math.max(raw, 0), 0.999999999) : 0;
   return items[Math.floor(clamped * items.length)];
@@ -182,8 +182,8 @@ export function createEmptyStory(): MissionStory {
 
 export function generateAct1Offline(state: GameState, rng: Rng = Math.random): MissionStory {
   const flavor = FLAVOR_BY_SYSTEM[state.system];
-  const operationName = pickRandom(flavor.operations, rng);
-  const loc = pickRandom(flavor.locations, rng);
+  const operationName = pickStoryItem(flavor.operations, rng);
+  const loc = pickStoryItem(flavor.locations, rng);
   const primaryCode = state.primary?.code ?? 'P1';
   const hook = flavor.hooks[primaryCode] ?? flavor.hooks.P1;
 
@@ -191,8 +191,8 @@ export function generateAct1Offline(state: GameState, rng: Rng = Math.random): M
     state.heroes.length > 0
       ? state.heroes.map((h) => (h.heroClass ? `${h.name} (${h.heroClass})` : h.name)).join(', ')
       : 'Drużyna Bohaterów';
-  const speaker = state.heroes.length > 0 ? pickRandom(state.heroes, rng) : null;
-  const quoteText = pickRandom(flavor.heroQuotes, rng);
+  const speaker = state.heroes.length > 0 ? pickStoryItem(state.heroes, rng) : null;
+  const quoteText = pickStoryItem(flavor.heroQuotes, rng);
   const quote = speaker ? `${quoteText} — ${speaker.name}` : quoteText;
 
   const p1 = `${loc.desc}${describeConditions(state)} Na skraju strefy zbiórki zajmują pozycje ${partyNames}, gotowi wkroczyć na teren wroga.`;
@@ -220,7 +220,7 @@ export function generateAct2Offline(state: GameState, rng: Rng = Math.random): S
   const secCode = state.secondary?.code ?? 'S1';
   const twist = flavor.secondaryTwists[secCode] ?? flavor.secondaryTwists.S1;
   const targetHero = state.secondary?.targetHeroName;
-  const speaker = state.heroes.length > 0 ? pickRandom(state.heroes, rng) : null;
+  const speaker = state.heroes.length > 0 ? pickStoryItem(state.heroes, rng) : null;
 
   const p1 = `Główny cel (${state.primary?.title ?? 'Primary'}) został zrealizowany, lecz alarm w ${state.story.location || 'sektorze'} natychmiast eskaluje (Alertness +3)!`;
   const p2 = `${twist}${targetHero ? ` Sytuacja skupia się wokół pozycji, na której znajduje się ${targetHero}.` : ''}`;
@@ -244,10 +244,10 @@ export function generateAct3Offline(
   rng: Rng = Math.random,
 ): StoryAct {
   const flavor = FLAVOR_BY_SYSTEM[state.system];
-  const speaker = state.heroes.length > 0 ? pickRandom(state.heroes, rng) : null;
+  const speaker = state.heroes.length > 0 ? pickStoryItem(state.heroes, rng) : null;
 
   if (mode === 'boss') {
-    const esc = pickRandom(flavor.bossEscalations, rng);
+    const esc = pickStoryItem(flavor.bossEscalations, rng);
     const bossUnits = state.enemies
       .filter((e) => e.isBossWave)
       .slice(0, 4)
@@ -269,7 +269,7 @@ export function generateAct3Offline(
     };
   }
 
-  const epi = pickRandom(flavor.epilogues, rng);
+  const epi = pickStoryItem(flavor.epilogues, rng);
   const completedSec = state.secondary?.completed
     ? `Udało się również zrealizować cel poboczny (${state.secondary.title}), maksymalizując zyski drużyny.`
     : 'Drużyna postawiła na bezpieczną ewakuację po wypełnieniu głównego rozkazu.';
