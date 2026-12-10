@@ -3421,6 +3421,31 @@ function setEnemyLocation(
       : e,
   );
 }
+function advanceCornerToQuarter(enemy             )              {
+  if (enemy.spawnLocation.kind === 'corner') {
+    return {
+      ...enemy,
+      spawnLocation: { kind: 'quarter', index: enemy.spawnLocation.index                 },
+      movedManually: true,
+    };
+  }
+  return enemy;
+}
+function completeEnemyActivation(
+  enemies               ,
+  instanceId        ,
+  clearShaken = true,
+)                {
+  return enemies.map((e) => {
+    if (e.instanceId !== instanceId) return e;
+    const updated = advanceCornerToQuarter(e);
+    return {
+      ...updated,
+      activity: 'activated',
+      shaken: clearShaken ? false : updated.shaken,
+    };
+  });
+}
 function drawRandomReadyEnemy(
   enemies               ,
   rng      = Math.random,
@@ -5669,7 +5694,9 @@ function handleAction(el             )       {
         lastCasterRoll: null,
         enemies: state.enemies.map((e) => {
           if (e.instanceId === picked.instanceId) return { ...e, activity: 'active' };
-          if (e.activity === 'active') return { ...e, activity: 'activated' };
+          if (e.activity === 'active') {
+            return { ...advanceCornerToQuarter(e), activity: 'activated', shaken: false };
+          }
           return e;
         }),
       };
@@ -5686,7 +5713,9 @@ function handleAction(el             )       {
         lastCasterRoll: null,
         enemies: state.enemies.map((e) => {
           if (e.instanceId === eid) return { ...e, activity: 'active' };
-          if (e.activity === 'active') return { ...e, activity: 'activated' };
+          if (e.activity === 'active') {
+            return { ...advanceCornerToQuarter(e), activity: 'activated', shaken: false };
+          }
           return e;
         }),
       };
@@ -5700,9 +5729,7 @@ function handleAction(el             )       {
       state = {
         ...state,
         activeEnemyId: state.activeEnemyId === eid ? null : state.activeEnemyId,
-        enemies: state.enemies.map((e) =>
-          e.instanceId === eid ? { ...e, activity: 'activated', shaken: false } : e,
-        ),
+        enemies: completeEnemyActivation(state.enemies, eid, true),
       };
       persistAndRender();
       break;

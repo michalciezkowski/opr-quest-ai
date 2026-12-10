@@ -1011,6 +1011,33 @@ export function setEnemyLocation(
   );
 }
 
+export function advanceCornerToQuarter(enemy: ActiveEnemy): ActiveEnemy {
+  if (enemy.spawnLocation.kind === 'corner') {
+    return {
+      ...enemy,
+      spawnLocation: { kind: 'quarter', index: enemy.spawnLocation.index as TableQuarter },
+      movedManually: true,
+    };
+  }
+  return enemy;
+}
+
+export function completeEnemyActivation(
+  enemies: ActiveEnemy[],
+  instanceId: string,
+  clearShaken = true,
+): ActiveEnemy[] {
+  return enemies.map((e) => {
+    if (e.instanceId !== instanceId) return e;
+    const updated = advanceCornerToQuarter(e);
+    return {
+      ...updated,
+      activity: 'activated',
+      shaken: clearShaken ? false : updated.shaken,
+    };
+  });
+}
+
 export function drawRandomReadyEnemy(
   enemies: ActiveEnemy[],
   rng: Rng = Math.random,

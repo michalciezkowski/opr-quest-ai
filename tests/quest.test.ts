@@ -8,6 +8,7 @@ import {
   applyEventLootToHeroes,
   assignSearchTokenReward,
   buildAiActivationBriefing,
+  completeEnemyActivation,
   createInitialGameState,
   draftWaveFromCollection,
   drawRandomReadyEnemy,
@@ -378,12 +379,14 @@ describe('opr-quest-ai engine', () => {
     const brief = buildAiActivationBriefing(shaman, state);
     assert.match(brief.steps[0], /CASTER\(1\).*JAKO PIERWSZE/i);
 
-    // Rany na wrogu + zmiana pozycji
+    // Rany na wrogu + zmiana pozycji + auto-przejscie C1-C4 -> Q1-Q4 po aktywacji Posilkow
     let enemies = adjustEnemyWounds([shaman], shaman.instanceId, 2);
     assert.equal(enemies[0].currentWounds, 2);
-    enemies = setEnemyLocation(enemies, shaman.instanceId, { kind: 'quarter', index: 4 }, true);
+    enemies = setEnemyLocation(enemies, shaman.instanceId, { kind: 'corner', index: 4 }, false);
+    enemies = completeEnemyActivation(enemies, shaman.instanceId, true);
     assert.deepEqual(enemies[0].spawnLocation, { kind: 'quarter', index: 4 });
     assert.equal(enemies[0].movedManually, true);
+    assert.equal(enemies[0].activity, 'activated');
 
     // Przydzielenie skarbu z Search Tokena do Bohatera
     const tokId = state.searchTokens[0].id;

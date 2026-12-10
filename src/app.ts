@@ -5,9 +5,11 @@ import {
   adjustHeroCredits,
   adjustHeroPower,
   adjustHeroWounds,
+  advanceCornerToQuarter,
   applyEventLootToHeroes,
   assignSearchTokenReward,
   buildSecondaryObjective,
+  completeEnemyActivation,
   createInitialGameState,
   draftWaveFromCollection,
   drawRandomReadyEnemy,
@@ -698,7 +700,9 @@ function handleAction(el: HTMLElement): void {
         lastCasterRoll: null,
         enemies: state.enemies.map((e) => {
           if (e.instanceId === picked.instanceId) return { ...e, activity: 'active' };
-          if (e.activity === 'active') return { ...e, activity: 'activated' };
+          if (e.activity === 'active') {
+            return { ...advanceCornerToQuarter(e), activity: 'activated', shaken: false };
+          }
           return e;
         }),
       };
@@ -715,7 +719,9 @@ function handleAction(el: HTMLElement): void {
         lastCasterRoll: null,
         enemies: state.enemies.map((e) => {
           if (e.instanceId === eid) return { ...e, activity: 'active' };
-          if (e.activity === 'active') return { ...e, activity: 'activated' };
+          if (e.activity === 'active') {
+            return { ...advanceCornerToQuarter(e), activity: 'activated', shaken: false };
+          }
           return e;
         }),
       };
@@ -729,9 +735,7 @@ function handleAction(el: HTMLElement): void {
       state = {
         ...state,
         activeEnemyId: state.activeEnemyId === eid ? null : state.activeEnemyId,
-        enemies: state.enemies.map((e) =>
-          e.instanceId === eid ? { ...e, activity: 'activated', shaken: false } : e,
-        ),
+        enemies: completeEnemyActivation(state.enemies, eid, true),
       };
       persistAndRender();
       break;
