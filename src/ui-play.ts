@@ -74,16 +74,20 @@ function renderObjectiveCard(obj: MissionObjectiveState, kind: 'primary' | 'seco
 }
 
 function renderActiveEnemyBriefing(state: GameState): string {
+  const readyCount = state.enemies.filter(
+    (e) => e.ambushRoundsLeft === 0 && e.activity === 'ready',
+  ).length;
+
   if (!state.activeEnemyId) {
-    const readyCount = state.enemies.filter(
-      (e) => e.ambushRoundsLeft === 0 && e.activity === 'ready',
-    ).length;
     return `
       <div class="alert alert-info actions-row">
         <span>
-          <strong>Kolej AI:</strong> Kliknij <strong>Aktywuj</strong> na jednostce najbliższej Bohaterowi (zasady oficjalne) lub kliknij <strong>🎲 Losuj następnego AI</strong> (${readyCount} gotowych).
+          <strong>Kolej AI:</strong> Kliknij <strong>Aktywuj</strong> na jednostce najbliższej Bohaterowi (zasady oficjalne) lub wylosuj losową jednostkę AI (${readyCount} gotowych).
           <br /><span class="verify-meta">Aktualny AI Goal: <strong>${escapeHtml(getCurrentAiGoal(state))}</strong></span>
         </span>
+        <button type="button" class="btn btn-primary" data-action="draw-random-ai" ${readyCount === 0 ? 'disabled' : ''}>
+          🎲 Losuj następnego AI
+        </button>
       </div>
     `;
   }
@@ -137,6 +141,9 @@ function renderActiveEnemyBriefing(state: GameState): string {
         <div class="actions-group">
           ${styleBadge}
           ${enemy.shaken ? '<span class="badge badge-shaken">⚠ SHAKEN</span>' : ''}
+          <button type="button" class="btn btn-primary" data-action="draw-random-ai" ${readyCount === 0 ? 'disabled' : ''}>
+            🎲 Losuj następnego AI
+          </button>
           <button type="button" class="btn btn-success" data-action="finish-enemy-activation" data-enemy-id="${enemy.instanceId}">
             ${enemy.shaken ? '✓ Zdejmij Shaken i zakończ' : '✓ Zakończ aktywację'}
           </button>
@@ -455,9 +462,6 @@ export function renderPlayPhase(
         ${envPills.join('')}
       </div>
       <div class="actions-group">
-        <button type="button" class="btn btn-primary" data-action="draw-random-ai" ${readyAi === 0 ? 'disabled' : ''}>
-          🎲 Losuj następnego AI
-        </button>
         <button type="button" class="btn btn-success btn-lg" data-action="end-round">
           Zakończ rundę →
         </button>
