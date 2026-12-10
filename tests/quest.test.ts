@@ -102,6 +102,32 @@ describe('opr-quest-ai parsers', () => {
     assert.deepEqual(h.skills, ['Healing Touch', 'Battle Rest']);
   });
 
+  it('nie rozbija pojedynczego Bohatera przy pustych liniach miedzy bronia a Skills i obsluguje 2 Bohaterow bez ++', () => {
+    resetParserIds();
+    const bjornAndGrak = `++ Bjorn - Barbarian (Human Empire) [AOFQ 180pts] [Lvl 3] ++
+
+Bjorn | Qua 4+ Def 6+ Tou 9 Pow 4 | Str 3+ Dex 6+ Wil 6+ | 180pts | 6XP | Tough(9), Hold the Line, Defense(+1), Barbaric Frenzy
+
+Master Hand Weapon (A3, AP(1), Parry(3))
+
+Skills: Battle Rest, Blood Frenzy
+
+Grak Szczerbiec | Qua 3+ Def 6+ Tou 9 Pow 4 | Str 3+ Dex 6+ Wil 6+ | 210pts | 9XP | Tough(9), Ferocious, 3x Defense(+1), Enhanced Ferocious, Barbaric Frenzy
+Dual Hand Weapons (A4)
+Consumables: 2x Curing Potion
+Skills: Rage, Battle Rest`;
+
+    const res = parseHeroRoster(bjornAndGrak);
+    assert.equal(res.detectedSystem, 'aof_quest');
+    assert.equal(res.heroes.length, 2);
+    assert.equal(res.heroes[0].name, 'Bjorn');
+    assert.equal(res.heroes[0].weapons, 'Master Hand Weapon (A3, AP(1), Parry(3))');
+    assert.deepEqual(res.heroes[0].skills, ['Battle Rest', 'Blood Frenzy']);
+    assert.equal(res.heroes[1].name, 'Grak Szczerbiec');
+    assert.equal(res.heroes[1].points, 210);
+    assert.equal(res.heroes[1].consumables.length, 1);
+  });
+
   it('parsuje kolekcje Greenskins [AOFQAI 945pts] [18 Units] z poprawnym kosztem jednostkowym 3x', () => {
     resetParserIds();
     const res = parseEnemyCollection(SAMPLE_GREENSKINS_TEXT);

@@ -1730,26 +1730,37 @@ function parseHeroRoster(rawText        )                   {
     };
   }
 
-  // Split into sections starting with ++ ... ++ or blank-line separated hero chunks
-  const lines = normalized.split('\n').map((l) => l.trim());
+  // Split heroes ONLY on a new ++ header or a new HERO_STATS_REGEX line when the current chunk already has stats.
+  // Blank lines between stats, weapons, consumables and skills are safely ignored.
+  const lines = normalized
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
   const chunks             = [];
   let current           = [];
+  let currentHasStats = false;
 
   for (const line of lines) {
-    if (!line) {
-      // Blank line does not split if current only contains a ++ header
-      if (current.length > 0 && !(current.length === 1 && /^\+\+/.test(current[0]))) {
-        chunks.push(current);
-        current = [];
-      }
-      continue;
-    }
-    if (/^\+\+/.test(line) && current.length > 0) {
+    const isHeader = /^\+\+/.test(line);
+    const isStats = HERO_STATS_REGEX.test(line);
+
+    if (isHeader && current.length > 0) {
       chunks.push(current);
       current = [line];
+      currentHasStats = false;
       continue;
     }
+    if (isStats && currentHasStats) {
+      chunks.push(current);
+      current = [line];
+      currentHasStats = true;
+      continue;
+    }
+
     current.push(line);
+    if (isStats) {
+      currentHasStats = true;
+    }
   }
   if (current.length > 0) {
     chunks.push(current);
