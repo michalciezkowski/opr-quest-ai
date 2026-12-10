@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  addItemToHero,
+  adjustEnemyWounds,
   adjustHeroPower,
   adjustHeroWounds,
+  applyEventLootToHeroes,
+  assignSearchTokenReward,
   buildAiActivationBriefing,
   createInitialGameState,
   draftWaveFromCollection,
@@ -15,10 +19,12 @@ import {
   revealSearchToken,
   reviveHero,
   rollHiddenTreasure,
+  setEnemyLocation,
   startMissionPlay,
   toggleEnemyLimitedWeapon,
   triggerBossFight,
 } from '../src/engine.ts';
+import { lookupRuleDescription } from '../src/glossary.ts';
 import {
   parseEnemyCollection,
   parseHeroRoster,
@@ -351,5 +357,60 @@ describe('opr-quest-ai engine', () => {
     assert.equal(pasted?.source, 'custom');
     assert.equal(pasted?.paragraphs.length, 2);
     assert.equal(pasted?.quote, '„Naprzód!” — Watcher');
+  });
+
+  it('obsluguje rany wrogow, zmiane pozycji, Caster jako pierwszy krok, loot z Tokena/Eventu i nowe skille w slowniku', () => {
+    resetParserIds();
+    const heroes = parseHeroRoster(SAMPLE_HERO_TEXT).heroes;
+    const collection = parseEnemyCollection(SAMPLE_GREENSKINS_TEXT).enemies;
+
+    // Slownik: skille Quest + zasady armijne
+    assert.ok(lookupRuleDescription('Battle Rest'));
+    assert.ok(lookupRuleDescription('Rage'));
+    assert.ok(lookupRuleDescription('Hold the Line'));
+    assert.ok(lookupRuleDescription('Mischievous'));
+
+    // Caster jako 1. krok w briefingu AI
+    const shamanTpl = collection.find((e) => e.name === 'Shaman')!;
+    const [shaman] = draftWaveFromCollection([shamanTpl], 100, 0, true, false, seqRng([0.1]));
+    let state = { ...createInitialGameState('aof_quest'), heroes, collection };
+    state = generateMissionPrep(state, seqRng([0.1, 0.2, 0.3]));
+    const brief = buildAiActivationBriefing(shaman, state);
+    assert.match(brief.steps[0], /CASTER\(1\).*JAKO PIERWSZE/i);
+
+    // Rany na wrogu + zmiana pozycji
+    let enemies = adjustEnemyWounds([shaman], shaman.instanceId, 2);
+    assert.equal(enemies[0].currentWounds, 2);
+    enemies = setEnemyLocation(enemies, shaman.instanceId, { kind: 'quarter', index: 4 }, true);
+    assert.deepEqual(enemies[0].spawnLocation, { kind: 'quarter', index: 4 });
+    assert.equal(enemies[0].movedManually, true);
+
+    // Przydzielenie skarbu z Search Tokena do Bohatera
+    const tokId = state.searchTokens[0].id;
+    state = revealSearchToken(state, tokId, seqRng([0.4, 0.1])); // roll 3 -> Elixir Pouch (Heroic Elixir)
+    assert.equal(state.searchTokens[0].rewardKind, 'item');
+    state = assignSearchTokenReward(state, tokId, state.heroes[0].id);
+    assert.equal(state.searchTokens[0].collected, true);
+    assert.ok(state.heroes[0].consumables.some((c) => c.name === 'Heroic Elixir'));
+
+    // Automatyczne dodanie zlota z Eventu 64 oraz przedmiotu z Eventu 65
+    const evGold = applyEventLootToHeroes('aof_quest', state.heroes, {
+      code: '64',
+      title: 'Gold Stash',
+      effect: '15g',
+      targetHeroName: state.heroes[0].name,
+    });
+    assert.equal(evGold.heroes[0].credits, 15);
+    const evPot = applyEventLootToHeroes('aof_quest', evGold.heroes, {
+      code: '65',
+      title: 'Potion Box',
+      effect: 'Health Potion',
+      targetHeroName: state.heroes[0].name,
+    });
+    assert.ok(evPot.heroes[0].consumables.some((c) => c.name === 'Health Potion'));
+
+    // Reczne dodanie przedmiotu
+    const withAdded = addItemToHero(evPot.heroes, state.heroes[0].id, 'Health Potion');
+    assert.equal(withAdded[0].consumables.find((c) => c.name === 'Health Potion')?.count, 2);
   });
 });

@@ -1,7 +1,12 @@
 import {
+  addItemToHero,
+  adjustEnemyWounds,
   adjustHeroConsumable,
+  adjustHeroCredits,
   adjustHeroPower,
   adjustHeroWounds,
+  applyEventLootToHeroes,
+  assignSearchTokenReward,
   buildSecondaryObjective,
   createInitialGameState,
   draftWaveFromCollection,
@@ -15,6 +20,7 @@ import {
   reviveHero,
   rollDie,
   rollRandomEvent,
+  setEnemyLocation,
   startMissionPlay,
   toggleEnemyLimitedWeapon,
   toggleHeroCondition,
@@ -107,7 +113,17 @@ const MAX_UNDO = 30;
 
 function hydrateLoadedState(loaded: GameState | null): GameState {
   if (!loaded) return createInitialGameState('star_quest');
-  let next: GameState = { ...loaded, story: loaded.story ?? createEmptyStory() };
+  let next: GameState = {
+    ...loaded,
+    story: loaded.story ?? createEmptyStory(),
+    heroes: (loaded.heroes ?? []).map((h) => ({ ...h, credits: h.credits ?? 0 })),
+    enemies: (loaded.enemies ?? []).map((e) => ({
+      ...e,
+      currentWounds: e.currentWounds ?? 0,
+      spawnRound: e.spawnRound ?? 1,
+      movedManually: e.movedManually ?? false,
+    })),
+  };
   if (next.phase !== 'setup' && !next.story.act1) {
     next = { ...next, story: generateAct1Offline(next) };
   }
@@ -464,11 +480,45 @@ function handleAction(el: HTMLElement): void {
     case 'reroll-event': {
       pushUndo();
       const ev = rollRandomEvent(state.system, state.heroes);
+      const loot = applyEventLootToHeroes(state.system, state.heroes, ev);
+      const log = [...state.log, `🎲 Nowy Event ${ev.code} — ${ev.title}: ${ev.effect}`];
+      if (loot.note) log.push(loot.note);
       state = {
         ...state,
+        heroes: loot.heroes,
         challenges: { ...state.challenges, currentEvent: ev },
-        log: [...state.log, `🎲 Nowy Event ${ev.code} — ${ev.title}: ${ev.effect}`].slice(-15),
+        log: log.slice(-15),
       };
+      persistAndRender();
+      break;
+    }
+    case 'assign-token-loot': {
+      const tid = el.getAttribute('data-token-id');
+      if (!tid) return;
+      const heroSel = document.getElementById(`token-hero-${tid}`) as HTMLSelectElement | null;
+      const troveSel = document.getElementById(`trove-item-${tid}`) as HTMLSelectElement | null;
+      const heroId = heroSel?.value;
+      if (!heroId) return;
+      pushUndo();
+      state = assignSearchTokenReward(state, tid, heroId, troveSel?.value);
+      persistAndRender();
+      break;
+    }
+    case 'enemy-wounds': {
+      const eid = el.getAttribute('data-enemy-id');
+      const delta = Number.parseInt(el.getAttribute('data-delta') ?? '0', 10);
+      if (!eid) return;
+      pushUndo();
+      state = { ...state, enemies: adjustEnemyWounds(state.enemies, eid, delta) };
+      persistAndRender();
+      break;
+    }
+    case 'hero-credits': {
+      const hid = el.getAttribute('data-hero-id');
+      const delta = Number.parseInt(el.getAttribute('data-delta') ?? '0', 10);
+      if (!hid) return;
+      pushUndo();
+      state = { ...state, heroes: adjustHeroCredits(state.heroes, hid, delta) };
       persistAndRender();
       break;
     }
@@ -850,6 +900,45 @@ function attachEvents(): void {
           ...state.challengesConfig,
           [challengeKey]: target.checked,
         },
+      };
+      persistAndRender();
+      return;
+    }
+
+    const changeLocEnemyId = target.getAttribute('data-change-enemy-loc');
+    if (changeLocEnemyId) {
+      const [kind, rawIdx] = target.value.split(':');
+      const idx = Number.parseInt(rawIdx ?? '0', 10);
+      let loc: BoardLocation | null = null;
+      if (kind === 'quarter' && idx >= 1 && idx <= 4) {
+        loc = { kind: 'quarter', index: idx as TableQuarter };
+      } else if (kind === 'corner' && idx >= 1 && idx <= 4) {
+        loc = { kind: 'corner', index: idx as TableCorner };
+      } else if (kind === 'center') {
+        loc = { kind: 'center' };
+      }
+      if (loc) {
+        if (state.phase === 'play') pushUndo();
+        state = {
+          ...state,
+          enemies: setEnemyLocation(state.enemies, changeLocEnemyId, loc, state.phase === 'play'),
+        };
+        persistAndRender();
+      }
+      return;
+    }
+
+    const addItemHeroId = target.getAttribute('data-add-hero-item');
+    if (addItemHeroId && target.value) {
+      pushUndo();
+      const itemName = target.value;
+      const hero = state.heroes.find((h) => h.id === addItemHeroId);
+      state = {
+        ...state,
+        heroes: addItemToHero(state.heroes, addItemHeroId, itemName),
+        log: hero
+          ? [...state.log, `📦 Dodano 1x ${itemName} → ${hero.name}.`].slice(-15)
+          : state.log,
       };
       persistAndRender();
       return;

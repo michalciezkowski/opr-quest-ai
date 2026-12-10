@@ -18,6 +18,7 @@ import type {
 import {
   escapeHtml,
   renderBoardMap,
+  renderLocationSelect,
   renderStoryChronicle,
   renderWeaponsWithTips,
 } from './ui-helpers.ts';
@@ -210,7 +211,9 @@ export function renderMissionPrepPhase(state: GameState, storyCtx: StoryUiContex
           ${e.ambushRoundsLeft > 0 ? `<span class="badge badge-shaken">🪂 Ambush (za ${e.ambushRoundsLeft} rund)</span>` : ''}
           <div class="profile-weapons">${renderWeaponsWithTips(e.weapons)}</div>
         </div>
-        <span class="badge badge-role">${escapeHtml(formatLocationLabel(e.spawnLocation))}</span>
+        <div class="actions-group">
+          ${renderLocationSelect(e.instanceId, e.spawnLocation)}
+        </div>
       </div>`,
     )
     .join('');

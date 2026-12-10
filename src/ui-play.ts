@@ -7,14 +7,23 @@ import {
 } from './data.ts';
 import {
   buildAiActivationBriefing,
-  formatLocationLabel,
   getAvailableCollectionTemplates,
   getCurrentAiGoal,
+  getSystemItemCatalog,
 } from './engine.ts';
-import type { ActiveEnemy, GameState, Hero, MissionObjectiveState, StatusCondition } from './types.ts';
+import type {
+  ActiveEnemy,
+  GameState,
+  Hero,
+  MissionObjectiveState,
+  QuestSystem,
+  SearchToken,
+  StatusCondition,
+} from './types.ts';
 import {
   escapeHtml,
   renderBoardMap,
+  renderLocationSelect,
   renderRuleToken,
   renderRulesWithTips,
   renderStoryChronicle,
@@ -91,15 +100,16 @@ function renderActiveEnemyBriefing(state: GameState): string {
         : '<span class="badge badge-active">⚖️ Strzał / Szarża</span>';
 
   const casterHtml =
-    brief.casterLevel !== null
+    brief.casterLevel !== null && !enemy.shaken
       ? `
-        <div class="caster-roll-box">
-          <button type="button" class="btn btn-sm" data-action="roll-enemy-spell" data-enemy-id="${enemy.instanceId}">
+        <div class="caster-roll-box is-caster-first">
+          <strong>✨ KROK 1 (PIERWSZE przed ruchem/atakiem):</strong>
+          <button type="button" class="btn btn-sm btn-primary" data-action="roll-enemy-spell" data-enemy-id="${enemy.instanceId}">
             🎲 Losuj czar AI (1–6, Caster ${brief.casterLevel})
           </button>
           ${
             state.lastCasterRoll && state.lastCasterRoll.enemyId === enemy.instanceId
-              ? `<span class="caster-roll-result">Wylosowano czar #${state.lastCasterRoll.spellNum} — AI wydaje wszystkie tokeny na rzut (4+). Jeśli brak celu, nie rzuca.</span>`
+              ? `<span class="caster-roll-result">Wylosowano czar #${state.lastCasterRoll.spellNum} — AI wydaje wszystkie tokeny na rzut (4+). Jeśli brak celu, pomija czar.</span>`
               : ''
           }
         </div>
@@ -158,29 +168,41 @@ function renderActiveEnemyBriefing(state: GameState): string {
   `;
 }
 
-function renderHeroCard(hero: Hero): string {
+function renderHeroCard(hero: Hero, system: QuestSystem): string {
   const hpLeft = Math.max(0, hero.maxTough - hero.currentWounds);
   const hpPct = Math.round((hpLeft / Math.max(1, hero.maxTough)) * 100);
   const hpClass = hero.unconscious ? 'is-down' : hpLeft <= Math.floor(hero.maxTough / 2) ? 'is-low' : '';
+  const unit = SYSTEM_LABELS[system].currencyUnit;
+  const catalog = getSystemItemCatalog(system);
 
   const condButtons = STATUS_CONDITIONS.map((c) => {
     const active = hero.conditions.includes(c.id);
     return `<button type="button" class="cond-pill ${active ? 'is-active' : ''}" data-action="toggle-hero-condition" data-hero-id="${hero.id}" data-condition="${c.id}" title="${escapeHtml(c.label)}">${renderRuleToken(c.label)}</button>`;
   }).join('');
 
-  const consumablesHtml =
-    hero.consumables.length > 0
-      ? `<div class="hero-subrow"><strong>Przedmioty:</strong> ${hero.consumables
-          .map(
-            (c) =>
-              `<span class="cons-chip">${c.count}x ${escapeHtml(c.name)} <button type="button" class="vp-btn" data-action="hero-cons-delta" data-hero-id="${hero.id}" data-cons-id="${c.id}" data-delta="-1" title="Użyj 1x">-</button><button type="button" class="vp-btn" data-action="hero-cons-delta" data-hero-id="${hero.id}" data-cons-id="${c.id}" data-delta="1" title="Dodaj 1x">+</button></span>`,
-          )
-          .join('')}</div>`
-      : '';
+  const consumablesHtml = `
+    <div class="hero-subrow">
+      <strong>Przedmioty:</strong>
+      ${
+        hero.consumables.length > 0
+          ? hero.consumables
+              .map(
+                (c) =>
+                  `<span class="cons-chip">${c.count}x ${escapeHtml(c.name)} <button type="button" class="vp-btn" data-action="hero-cons-delta" data-hero-id="${hero.id}" data-cons-id="${c.id}" data-delta="-1" title="Użyj 1x">-</button><button type="button" class="vp-btn" data-action="hero-cons-delta" data-hero-id="${hero.id}" data-cons-id="${c.id}" data-delta="1" title="Dodaj 1x">+</button></span>`,
+              )
+              .join('')
+          : '<span class="verify-meta">brak</span>'
+      }
+      <select class="loc-select" data-add-hero-item="${hero.id}" aria-label="Dodaj przedmiot Bohaterowi">
+        <option value="">+ Dodaj przedmiot...</option>
+        ${catalog.map((item) => `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`).join('')}
+      </select>
+    </div>
+  `;
 
   const skillsHtml =
     hero.skills.length > 0
-      ? `<div class="hero-subrow"><strong>Skills:</strong> ${hero.skills.map((s) => `<span class="tag-pill">${escapeHtml(s)}</span>`).join('')}</div>`
+      ? `<div class="hero-subrow"><strong>Skills:</strong> ${hero.skills.map((s) => renderRuleToken(s, 'tag-pill')).join('')}</div>`
       : '';
 
   return `
@@ -205,6 +227,11 @@ function renderHeroCard(hero: Hero): string {
         <span>Str <strong>${escapeHtml(hero.str)}</strong></span>
         <span>Dex <strong>${escapeHtml(hero.dex)}</strong></span>
         <span>Wil <strong>${escapeHtml(hero.wil)}</strong></span>
+        <span class="hero-credits-inline">
+          💰 <strong>${hero.credits ?? 0}${unit}</strong>
+          <button type="button" class="vp-btn" data-action="hero-credits" data-hero-id="${hero.id}" data-delta="-5" title="-5${unit}">-5</button>
+          <button type="button" class="vp-btn" data-action="hero-credits" data-hero-id="${hero.id}" data-delta="5" title="+5${unit}">+5</button>
+        </span>
       </div>
 
       <div class="hero-meters">
@@ -252,13 +279,22 @@ function renderHeroCard(hero: Hero): string {
   `;
 }
 
-function renderEnemyCard(enemy: ActiveEnemy, isActive: boolean): string {
+function renderEnemyCard(enemy: ActiveEnemy, isActive: boolean, currentRound: number): string {
   const isAmbush = enemy.ambushRoundsLeft > 0;
   const stateCls = isActive
     ? 'state-active'
     : enemy.activity === 'activated'
       ? 'state-activated'
       : 'state-ready';
+
+  const maxWounds = Math.max(1, enemy.toughValue * Math.max(1, enemy.modelCount));
+  const wounds = enemy.currentWounds ?? 0;
+  const hpLeft = Math.max(0, maxWounds - wounds);
+  const hpPct = Math.round((hpLeft / maxWounds) * 100);
+  const needsMorale = wounds > 0 && hpLeft <= Math.floor(maxWounds / 2) && hpLeft > 0;
+  const isDead = hpLeft === 0;
+  const hpClass = isDead ? 'is-down' : needsMorale ? 'is-low' : '';
+  const locLabel = enemy.movedManually || currentRound > (enemy.spawnRound ?? 1) ? 'Pozycja:' : 'Wejście:';
 
   return `
     <article class="unit-card ${stateCls}">
@@ -271,10 +307,24 @@ function renderEnemyCard(enemy: ActiveEnemy, isActive: boolean): string {
           <span class="badge badge-role">${enemy.isBossWave ? '💀 Boss' : enemy.waveNumber === 0 ? 'Sentry' : `Fala #${enemy.waveNumber}`}</span>
           ${isAmbush ? `<span class="badge badge-shaken">🪂 Ambush (${enemy.ambushRoundsLeft}r)</span>` : ''}
           ${enemy.shaken ? '<span class="badge badge-shaken">⚠ Shaken</span>' : ''}
+          ${needsMorale ? '<span class="badge badge-shaken">⚠ Test Morale</span>' : ''}
+          ${isDead ? '<span class="badge badge-destroyed">☠ 0 HP</span>' : ''}
         </div>
       </div>
 
-      <div class="verify-meta">Wejście: <strong>${escapeHtml(formatLocationLabel(enemy.spawnLocation))}</strong></div>
+      <div class="enemy-meta-row">
+        <div class="enemy-pos-box">
+          <span class="verify-meta">${locLabel}</span>
+          ${renderLocationSelect(enemy.instanceId, enemy.spawnLocation)}
+        </div>
+        <div class="enemy-wounds-box">
+          <span>❤️ Rany: <strong>${wounds} / ${maxWounds}</strong></span>
+          <button type="button" class="vp-btn" data-action="enemy-wounds" data-enemy-id="${enemy.instanceId}" data-delta="-1" title="Cofnij 1 ranę">-</button>
+          <button type="button" class="vp-btn" data-action="enemy-wounds" data-enemy-id="${enemy.instanceId}" data-delta="1" title="Dodaj 1 ranę">+1 Rana</button>
+        </div>
+      </div>
+      <div class="meter-bar" style="margin-top:0"><div class="meter-fill ${hpClass}" style="width:${hpPct}%"></div></div>
+
       <div class="profile-weapons">${renderWeaponsWithTips(enemy.weapons, { enemyId: enemy.instanceId, usedKeys: enemy.usedLimitedWeapons })}</div>
       ${
         enemy.rules
@@ -302,6 +352,42 @@ function renderEnemyCard(enemy: ActiveEnemy, isActive: boolean): string {
         </button>
       </div>
     </article>
+  `;
+}
+
+function renderRevealedTokenRow(tok: SearchToken, state: GameState): string {
+  const canAssign =
+    !tok.collected &&
+    (tok.rewardKind === 'item' || tok.rewardKind === 'currency' || tok.rewardKind === 'trove') &&
+    state.heroes.length > 0;
+
+  if (!canAssign) {
+    const badge = tok.assignedHeroName
+      ? ` <span class="badge badge-activated">✓ → ${escapeHtml(tok.assignedHeroName)}</span>`
+      : '';
+    return `<div class="revealed-item">${escapeHtml(tok.resultText ?? '')}${badge}</div>`;
+  }
+
+  const heroOpts = state.heroes
+    .map((h) => `<option value="${h.id}">${escapeHtml(h.name)}</option>`)
+    .join('');
+
+  const troveItemSelect =
+    tok.rewardKind === 'trove'
+      ? `<select class="loc-select" id="trove-item-${tok.id}">${getSystemItemCatalog(state.system)
+          .map((item) => `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`)
+          .join('')}</select>`
+      : '';
+
+  return `
+    <div class="revealed-item actions-row">
+      <span>${escapeHtml(tok.resultText ?? '')}</span>
+      <div class="actions-group">
+        ${troveItemSelect}
+        <select class="loc-select" id="token-hero-${tok.id}" aria-label="Wybierz Bohatera">${heroOpts}</select>
+        <button type="button" class="btn btn-sm btn-success" data-action="assign-token-loot" data-token-id="${tok.id}">📦 Przydziel</button>
+      </div>
+    </div>
   `;
 }
 
@@ -428,7 +514,7 @@ export function renderPlayPhase(
           <span class="verify-meta">Najpierw aktywują się wszyscy Bohaterowie</span>
         </div>
         <div class="heroes-list">
-          ${state.heroes.map((h) => renderHeroCard(h)).join('')}
+          ${state.heroes.map((h) => renderHeroCard(h, state.system)).join('')}
         </div>
 
         <h3 style="margin-top:16px">🗺️ Mapa Stołu 2×2 (kliknij 🔍 Token, aby odkryć skarb)</h3>
@@ -436,7 +522,7 @@ export function renderPlayPhase(
         ${
           revealedTokens.length > 0
             ? `<div class="revealed-tokens-list">${revealedTokens
-                .map((t) => `<div class="revealed-item">${escapeHtml(t.resultText ?? '')}</div>`)
+                .map((t) => renderRevealedTokenRow(t, state))
                 .join('')}</div>`
             : ''
         }
@@ -451,14 +537,16 @@ export function renderPlayPhase(
           ${
             onTable.length === 0
               ? '<div class="zone-empty">Brak wrogów na stole! Na końcu rundy Alertness wzrośnie o +2.</div>'
-              : onTable.map((e) => renderEnemyCard(e, e.instanceId === state.activeEnemyId)).join('')
+              : onTable
+                  .map((e) => renderEnemyCard(e, e.instanceId === state.activeEnemyId, state.round))
+                  .join('')
           }
         </div>
 
         ${
           inAmbush.length > 0
             ? `<h3 style="margin-top:16px">🪂 Rezerwa Ambush (${inAmbush.length})</h3>
-               <div class="unit-list">${inAmbush.map((e) => renderEnemyCard(e, false)).join('')}</div>`
+               <div class="unit-list">${inAmbush.map((e) => renderEnemyCard(e, false, state.round)).join('')}</div>`
             : ''
         }
 

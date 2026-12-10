@@ -66,6 +66,41 @@ export function renderWeaponsWithTips(
     .join(', ');
 }
 
+export function encodeLocationValue(loc: BoardLocation): string {
+  if (loc.kind === 'quarter') return `quarter:${loc.index}`;
+  if (loc.kind === 'corner') return `corner:${loc.index}`;
+  if (loc.kind === 'center') return 'center:0';
+  return loc.kind;
+}
+
+export function renderLocationSelect(enemyId: string, current: BoardLocation): string {
+  const val = encodeLocationValue(current);
+  const needsPick = current.kind === 'pick_quarter' || current.kind === 'pick_corner';
+  const options: Array<{ value: string; label: string }> = [
+    ...(needsPick ? [{ value: val, label: formatLocationLabel(current) }] : []),
+    { value: 'quarter:1', label: 'Ćwiartka Q1' },
+    { value: 'quarter:2', label: 'Ćwiartka Q2' },
+    { value: 'quarter:3', label: 'Ćwiartka Q3' },
+    { value: 'quarter:4', label: 'Ćwiartka Q4' },
+    { value: 'corner:1', label: 'Narożnik C1' },
+    { value: 'corner:2', label: 'Narożnik C2' },
+    { value: 'corner:3', label: 'Narożnik C3' },
+    { value: 'corner:4', label: 'Narożnik C4' },
+    { value: 'center:0', label: 'Środek stołu' },
+  ];
+
+  return `
+    <select class="loc-select" data-change-enemy-loc="${escapeHtml(enemyId)}" aria-label="Pozycja jednostki">
+      ${options
+        .map(
+          (o) =>
+            `<option value="${o.value}" ${o.value === val ? 'selected' : ''}>${escapeHtml(o.label)}</option>`,
+        )
+        .join('')}
+    </select>
+  `;
+}
+
 export function renderHeader(state: GameState): string {
   const sys = SYSTEM_LABELS[state.system];
   const steps = [

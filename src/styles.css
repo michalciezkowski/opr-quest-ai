@@ -1257,6 +1257,36 @@ details.story-panel {
   border-top: 1px solid rgba(42, 57, 80, 0.7);
 }
 
+.loc-select {
+  padding: 3px 7px;
+  font-size: 0.77rem;
+  border-radius: 6px;
+}
+
+.enemy-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.enemy-pos-box,
+.enemy-wounds-box,
+.hero-credits-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.caster-roll-box.is-caster-first {
+  background: rgba(168, 85, 247, 0.16);
+  border: 1px solid rgba(168, 85, 247, 0.5);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
 @media (max-width: 960px) {
   .setup-two-col,
   .prep-grid,

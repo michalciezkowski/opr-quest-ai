@@ -30,6 +30,7 @@ export interface Hero {
   level: number;
   points: number;
   xp: number;
+  credits: number;
   quality: string;
   defense: string;
   maxTough: number;
@@ -76,8 +77,11 @@ export interface ActiveEnemy {
   rules: string;
   weapons: string;
   toughValue: number;
+  currentWounds: number;
   casterLevel: number | null;
   waveNumber: number;
+  spawnRound: number;
+  movedManually: boolean;
   isBossWave: boolean;
   spawnLocation: BoardLocation;
   ambushRoundsLeft: number; // 0 = on table, >0 = waiting in Ambush reserve
@@ -114,6 +118,10 @@ export interface SearchToken {
   revealed: boolean;
   collected: boolean;
   resultText: string | null;
+  rewardKind?: 'hazard' | 'item' | 'currency' | 'trove';
+  rewardItemName?: string;
+  rewardCurrencyAmount?: number;
+  assignedHeroName?: string;
 }
 
 export type AwarenessLevel = 'full_assault' | 'alarmed' | 'vigilant';

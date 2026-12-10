@@ -150,6 +150,7 @@ export function draftWaveFromCollection(
   isSentries: boolean,
   isBossWave: boolean,
   rng: Rng = Math.random,
+  spawnRound = 1,
 ): ActiveEnemy[] {
   if (available.length === 0 || budget <= 0) {
     return [];
@@ -220,8 +221,11 @@ export function draftWaveFromCollection(
       rules: tpl.rules,
       weapons: tpl.weapons,
       toughValue: tpl.toughValue,
+      currentWounds: 0,
       casterLevel: tpl.casterLevel,
       waveNumber,
+      spawnRound,
+      movedManually: false,
       isBossWave,
       spawnLocation,
       ambushRoundsLeft,
@@ -393,11 +397,18 @@ export function generateSearchTokens(heroCount: number, rng: Rng = Math.random):
   return tokens;
 }
 
-export function rollHiddenTreasure(
+export interface HiddenTreasureRoll {
+  text: string;
+  rewardKind: 'hazard' | 'item' | 'currency' | 'trove';
+  rewardItemName?: string;
+  rewardCurrencyAmount?: number;
+}
+
+export function rollHiddenTreasureDetailed(
   system: QuestSystem,
   bonusRoll = 0,
   rng: Rng = Math.random,
-): string {
+): HiddenTreasureRoll {
   const roll = rollDie(6, rng) + bonusRoll;
   const tbl = TREASURE_TABLES[system];
 
@@ -411,35 +422,138 @@ export function rollHiddenTreasure(
       5: 'Brak efektu (5–6)',
       6: 'Brak efektu (5–6)',
     };
-    return `⚠️ Hazard (rzut ${roll}): Usuń token. Jeśli Bohater w 1" → ${condMap[condRoll]} (rzut ${condRoll}).`;
+    return {
+      text: `⚠️ Hazard (rzut ${roll}): Usuń token. Jeśli Bohater w 1" → ${condMap[condRoll]} (rzut ${condRoll}).`,
+      rewardKind: 'hazard',
+    };
   }
 
   if (roll === 3) {
     const sub = rollDie(6, rng);
     const item = sub <= 3 ? tbl.pouchItems[0] : sub <= 5 ? tbl.pouchItems[1] : tbl.pouchItems[2];
-    return `🧪 ${tbl.pouchName} (rzut ${roll}/${sub}): 1x ${item}`;
+    return {
+      text: `🧪 ${tbl.pouchName} (rzut ${roll}/${sub}): 1x ${item}`,
+      rewardKind: 'item',
+      rewardItemName: item,
+    };
   }
 
   if (roll === 4) {
     const sub = rollDie(6, rng);
     const item = sub <= 3 ? tbl.bagItems[0] : sub <= 5 ? tbl.bagItems[1] : tbl.bagItems[2];
-    return `💣 ${tbl.bagName} (rzut ${roll}/${sub}): 1x ${item}`;
+    return {
+      text: `💣 ${tbl.bagName} (rzut ${roll}/${sub}): 1x ${item}`,
+      rewardKind: 'item',
+      rewardItemName: item,
+    };
   }
 
   if (roll === 5) {
     const sub = rollDie(6, rng);
     const item = sub <= 3 ? tbl.boxItems[0] : sub <= 5 ? tbl.boxItems[1] : tbl.boxItems[2];
-    return `🧰 ${tbl.boxName} (rzut ${roll}/${sub}): 1x ${item}`;
+    return {
+      text: `🧰 ${tbl.boxName} (rzut ${roll}/${sub}): 1x ${item}`,
+      rewardKind: 'item',
+      rewardItemName: item,
+    };
   }
 
   if (roll === 6) {
     const sub = rollDie(6, rng);
-    const amount =
+    const amountStr =
       sub <= 3 ? tbl.stashAmounts[0] : sub <= 5 ? tbl.stashAmounts[1] : tbl.stashAmounts[2];
-    return `💰 ${tbl.stashName} (rzut ${roll}/${sub}): ${amount}`;
+    const amountNum = sub <= 3 ? 5 : sub <= 5 ? 10 : 15;
+    return {
+      text: `💰 ${tbl.stashName} (rzut ${roll}/${sub}): ${amountStr}`,
+      rewardKind: 'currency',
+      rewardCurrencyAmount: amountNum,
+    };
   }
 
-  return `👑 Treasure Trove (rzut ${roll}+): Wybierz dowolne 2 przedmioty lub walutę z tabeli Skarbów!`;
+  return {
+    text: `👑 Treasure Trove (rzut ${roll}+): Wybierz dowolne 2 przedmioty lub walutę z tabeli Skarbów!`,
+    rewardKind: 'trove',
+  };
+}
+
+export function rollHiddenTreasure(
+  system: QuestSystem,
+  bonusRoll = 0,
+  rng: Rng = Math.random,
+): string {
+  return rollHiddenTreasureDetailed(system, bonusRoll, rng).text;
+}
+
+export function getSystemItemCatalog(system: QuestSystem): string[] {
+  const tbl = TREASURE_TABLES[system];
+  return [...tbl.pouchItems, ...tbl.bagItems, ...tbl.boxItems];
+}
+
+export function addItemToHero(heroes: Hero[], heroId: string, itemName: string): Hero[] {
+  const clean = itemName.trim();
+  if (!clean) return heroes;
+  return heroes.map((h) => {
+    if (h.id !== heroId) return h;
+    const existing = h.consumables.find((c) => c.name.toLowerCase() === clean.toLowerCase());
+    if (existing) {
+      return {
+        ...h,
+        consumables: h.consumables.map((c) =>
+          c.id === existing.id ? { ...c, count: c.count + 1 } : c,
+        ),
+      };
+    }
+    return {
+      ...h,
+      consumables: [...h.consumables, { id: nextId('cons'), name: clean, count: 1 }],
+    };
+  });
+}
+
+export function adjustHeroCredits(heroes: Hero[], heroId: string, delta: number): Hero[] {
+  return heroes.map((h) =>
+    h.id === heroId ? { ...h, credits: Math.max(0, (h.credits ?? 0) + delta) } : h,
+  );
+}
+
+export function applyEventLootToHeroes(
+  system: QuestSystem,
+  heroes: Hero[],
+  event: ActiveRandomEvent | null,
+): { heroes: Hero[]; note: string | null } {
+  if (!event || !event.targetHeroName) return { heroes, note: null };
+  const target = heroes.find((h) => h.name === event.targetHeroName);
+  if (!target) return { heroes, note: null };
+
+  const unit = system === 'aof_quest' ? 'g' : 'c';
+  if (event.code === '61') {
+    const item = system === 'aof_quest' ? 'Power Elixir' : 'Power Injector';
+    return {
+      heroes: addItemToHero(heroes, target.id, item),
+      note: `📦 Automatycznie dodano 1x ${item} → ${target.name}.`,
+    };
+  }
+  if (event.code === '63') {
+    const item = system === 'aof_quest' ? 'Stunning Bomb' : 'Stun Grenade';
+    return {
+      heroes: addItemToHero(heroes, target.id, item),
+      note: `📦 Automatycznie dodano 1x ${item} → ${target.name}.`,
+    };
+  }
+  if (event.code === '64') {
+    return {
+      heroes: adjustHeroCredits(heroes, target.id, 15),
+      note: `💰 Automatycznie dodano +15${unit} → ${target.name}.`,
+    };
+  }
+  if (event.code === '65') {
+    const item = system === 'aof_quest' ? 'Health Potion' : 'Med Kit';
+    return {
+      heroes: addItemToHero(heroes, target.id, item),
+      note: `📦 Automatycznie dodano 1x ${item} → ${target.name}.`,
+    };
+  }
+  return { heroes, note: null };
 }
 
 export function rollRandomEvent(
@@ -566,6 +680,7 @@ export function startMissionPlay(state: GameState, rng: Rng = Math.random): Game
     : null;
 
   const log = [...state.log, 'Start misji — Runda 1 (najpierw aktywują się Bohaterowie, potem AI).'];
+  let heroes = state.heroes;
   if (startEvent) {
     const extra = startEvent.targetHeroName
       ? ` [Cel: ${startEvent.targetHeroName}]`
@@ -573,12 +688,16 @@ export function startMissionPlay(state: GameState, rng: Rng = Math.random): Game
         ? ` [Ćwiartka Q${startEvent.targetQuarter}]`
         : '';
     log.push(`🎲 Random Event ${startEvent.code} — ${startEvent.title}${extra}: ${startEvent.effect}`);
+    const loot = applyEventLootToHeroes(state.system, heroes, startEvent);
+    heroes = loot.heroes;
+    if (loot.note) log.push(loot.note);
   }
 
   return {
     ...state,
     phase: 'play',
     round: 1,
+    heroes,
     challenges: {
       ...state.challenges,
       currentEvent: startEvent,
@@ -668,12 +787,22 @@ export function endMissionRound(state: GameState, rng: Rng = Math.random): GameS
   let weather = state.challenges.weather;
   let currentEvent = state.challenges.currentEvent;
 
+  let resetHeroes = state.heroes.map((h) => ({ ...h, activated: false }));
+
   if (!state.challenges.bossFightTriggered && alertness >= 6) {
     alertness = 0;
     waveCount += 1;
     const budget = getWaveBudget(state.heroes, state.difficulty, false);
     const available = getAvailableCollectionTemplates(state.collection, enemies);
-    const newWave = draftWaveFromCollection(available, budget, waveCount, false, false, rng);
+    const newWave = draftWaveFromCollection(
+      available,
+      budget,
+      waveCount,
+      false,
+      false,
+      rng,
+      nextRound,
+    );
     enemies = [...enemies, ...newWave];
 
     const wavePts = newWave.reduce((s, e) => s + e.points, 0);
@@ -696,7 +825,7 @@ export function endMissionRound(state: GameState, rng: Rng = Math.random): GameS
       }
     }
     if (state.challengesConfig.randomEventsEnabled) {
-      currentEvent = rollRandomEvent(state.system, state.heroes, rng);
+      currentEvent = rollRandomEvent(state.system, resetHeroes, rng);
       const extra = currentEvent.targetHeroName
         ? ` [Cel: ${currentEvent.targetHeroName}]`
         : currentEvent.targetQuarter
@@ -705,14 +834,15 @@ export function endMissionRound(state: GameState, rng: Rng = Math.random): GameS
       log.push(
         `🎲 Random Event ${currentEvent.code} — ${currentEvent.title}${extra}: ${currentEvent.effect}`,
       );
+      const loot = applyEventLootToHeroes(state.system, resetHeroes, currentEvent);
+      resetHeroes = loot.heroes;
+      if (loot.note) log.push(loot.note);
     }
   } else if (!state.challenges.bossFightTriggered) {
     log.push(`Koniec Rundy ${state.round} → Runda ${nextRound} (Alertness: ${alertness}/6).`);
   } else {
     log.push(`Koniec Rundy ${state.round} → Runda ${nextRound} (Boss Fight — brak kolejnych fal).`);
   }
-
-  const resetHeroes = state.heroes.map((h) => ({ ...h, activated: false }));
 
   const nextState: GameState = {
     ...state,
@@ -752,7 +882,15 @@ export function triggerBossFight(state: GameState, rng: Rng = Math.random): Game
   const waveCount = state.waveCount + 1;
   const budget = getWaveBudget(state.heroes, state.difficulty, true);
   const available = getAvailableCollectionTemplates(state.collection, state.enemies);
-  const bossWave = draftWaveFromCollection(available, budget, waveCount, false, true, rng);
+  const bossWave = draftWaveFromCollection(
+    available,
+    budget,
+    waveCount,
+    false,
+    true,
+    rng,
+    state.round,
+  );
   const pts = bossWave.reduce((s, e) => s + e.points, 0);
 
   const nextState: GameState = {
@@ -787,8 +925,17 @@ export function revealSearchToken(
   let resultMsg = '';
   const searchTokens = state.searchTokens.map((tok) => {
     if (tok.id !== tokenId || tok.revealed) return tok;
-    resultMsg = rollHiddenTreasure(state.system, 0, rng);
-    return { ...tok, revealed: true, resultText: resultMsg };
+    const rolled = rollHiddenTreasureDetailed(state.system, 0, rng);
+    resultMsg = rolled.text;
+    return {
+      ...tok,
+      revealed: true,
+      collected: rolled.rewardKind === 'hazard',
+      resultText: rolled.text,
+      rewardKind: rolled.rewardKind,
+      rewardItemName: rolled.rewardItemName,
+      rewardCurrencyAmount: rolled.rewardCurrencyAmount,
+    };
   });
 
   return {
@@ -796,6 +943,72 @@ export function revealSearchToken(
     searchTokens,
     log: resultMsg ? [...state.log, `🔍 Search Token: ${resultMsg}`].slice(-15) : state.log,
   };
+}
+
+export function assignSearchTokenReward(
+  state: GameState,
+  tokenId: string,
+  heroId: string,
+  customItemName?: string,
+): GameState {
+  const token = state.searchTokens.find((t) => t.id === tokenId);
+  const hero = state.heroes.find((h) => h.id === heroId);
+  if (!token || !hero || token.collected) return state;
+
+  let heroes = state.heroes;
+  let logMsg = '';
+  const unit = state.system === 'aof_quest' ? 'g' : 'c';
+
+  if (token.rewardKind === 'item' && token.rewardItemName) {
+    heroes = addItemToHero(heroes, hero.id, token.rewardItemName);
+    logMsg = `📦 Przydzielono 1x ${token.rewardItemName} → ${hero.name}.`;
+  } else if (token.rewardKind === 'currency' && token.rewardCurrencyAmount) {
+    heroes = adjustHeroCredits(heroes, hero.id, token.rewardCurrencyAmount);
+    logMsg = `💰 Przydzielono +${token.rewardCurrencyAmount}${unit} → ${hero.name}.`;
+  } else if (token.rewardKind === 'trove' && customItemName) {
+    heroes = addItemToHero(heroes, hero.id, customItemName);
+    logMsg = `👑 Treasure Trove: przydzielono 1x ${customItemName} → ${hero.name}.`;
+  } else {
+    return state;
+  }
+
+  const searchTokens = state.searchTokens.map((t) =>
+    t.id === tokenId ? { ...t, collected: true, assignedHeroName: hero.name } : t,
+  );
+
+  return {
+    ...state,
+    heroes,
+    searchTokens,
+    log: [...state.log, logMsg].slice(-15),
+  };
+}
+
+export function adjustEnemyWounds(
+  enemies: ActiveEnemy[],
+  instanceId: string,
+  delta: number,
+): ActiveEnemy[] {
+  return enemies.map((e) => {
+    if (e.instanceId !== instanceId) return e;
+    const maxWounds = Math.max(1, e.toughValue * Math.max(1, e.modelCount));
+    const current = e.currentWounds ?? 0;
+    const nextWounds = Math.max(0, Math.min(maxWounds, current + delta));
+    return { ...e, currentWounds: nextWounds };
+  });
+}
+
+export function setEnemyLocation(
+  enemies: ActiveEnemy[],
+  instanceId: string,
+  location: BoardLocation,
+  markMoved = true,
+): ActiveEnemy[] {
+  return enemies.map((e) =>
+    e.instanceId === instanceId
+      ? { ...e, spawnLocation: location, movedManually: markMoved ? true : e.movedManually }
+      : e,
+  );
 }
 
 export function drawRandomReadyEnemy(
@@ -914,25 +1127,32 @@ export function buildAiActivationBriefing(
     steps.push(
       'Jednostka jest SHAKEN — marnuje pełną aktywację na bezczynność (nie rusza się, nie strzela, nie rzuca czarów) i na końcu zdejmuje status Shaken.',
     );
-  } else if (isImmobile) {
-    steps.push(
-      'Jednostka ma Immobile — wykonuje wyłącznie Hold i strzela do najbliższego widocznego Bohatera w zasięgu.',
-    );
   } else {
-    const losLimit = state.challenges.timeOfDay === 'night' ? '12" (Noc!)' : 'linii widzenia lub w 12" (nawet bez LoS)';
-    steps.push(`1. Czy jakikolwiek przytomny Bohater jest w ${losLimit}? Jeśli NIE → idź do kroku 3.`);
-    if (preferredStyle === 'melee') {
+    if (enemy.casterLevel !== null) {
       steps.push(
-        `2. Jeśli TAK: sprawdź czy dosięgnie najbliższego Bohatera szarżą (${chargeInches}") → SZARŻA (Charge ${chargeInches}"). Jeśli ma broń strzelecką i jest w zasięgu (${effectiveRange}"), a nie dosięga szarżą → Advance ${advanceInches}" i STRZAŁ. W przeciwnym razie → Rush ${rushInches}" do najbliższego Bohatera.`,
-      );
-    } else {
-      steps.push(
-        `2. Jeśli TAK: jeśli Bohater jest w zasięgu broni (${effectiveRange}") → Hold i STRZAŁ (lub Advance ${advanceInches}" żeby wejść w zasięg i strzelić). Jeśli szarża (${chargeInches}") zada wyraźnie więcej obrażeń → Charge ${chargeInches}". Jeśli nikt nie jest w zasięgu → Rush ${rushInches}" do najbliższego Bohatera.`,
+        `✨ CASTER(${enemy.casterLevel}) — JAKO PIERWSZE (przed ruchem/atakiem!) wylosuj 1 czar (1–6) i wydaj wszystkie posiadane tokeny na jego rzucenie (sukces na 4+). Jeśli brak celu lub tokenów — pomiń czar.`,
       );
     }
-    steps.push(
-      `3. Brak Bohaterów w zasięgu wykrycia: czy jednostka jest w 3" od AI Goal (${aiGoal})? TAK → Pomiń aktywację. NIE → Rush ${rushInches}" do AI Goal.`,
-    );
+    if (isImmobile) {
+      steps.push(
+        'Jednostka ma Immobile — wykonuje wyłącznie Hold i strzela do najbliższego widocznego Bohatera w zasięgu.',
+      );
+    } else {
+      const losLimit = state.challenges.timeOfDay === 'night' ? '12" (Noc!)' : 'linii widzenia lub w 12" (nawet bez LoS)';
+      steps.push(`Czy jakikolwiek przytomny Bohater jest w ${losLimit}? Jeśli NIE → przejdź do kroku z AI Goal.`);
+      if (preferredStyle === 'melee') {
+        steps.push(
+          `Jeśli TAK: sprawdź czy dosięgnie najbliższego Bohatera szarżą (${chargeInches}") → SZARŻA (Charge ${chargeInches}"). Jeśli ma broń strzelecką i jest w zasięgu (${effectiveRange}"), a nie dosięga szarżą → Advance ${advanceInches}" i STRZAŁ. W przeciwnym razie → Rush ${rushInches}" do najbliższego Bohatera.`,
+        );
+      } else {
+        steps.push(
+          `Jeśli TAK: jeśli Bohater jest w zasięgu broni (${effectiveRange}") → Hold i STRZAŁ (lub Advance ${advanceInches}" żeby wejść w zasięg i strzelić). Jeśli szarża (${chargeInches}") zada wyraźnie więcej obrażeń → Charge ${chargeInches}". Jeśli nikt nie jest w zasięgu → Rush ${rushInches}" do najbliższego Bohatera.`,
+        );
+      }
+      steps.push(
+        `Brak Bohaterów w zasięgu wykrycia: czy jednostka jest w 3" od AI Goal (${aiGoal})? TAK → Pomiń aktywację. NIE → Rush ${rushInches}" do AI Goal.`,
+      );
+    }
   }
 
   const specialReminders: string[] = [];

@@ -1,4 +1,5 @@
 const RULES_GLOSSARY: Record<string, string> = {
+  // Core Quest / Star Quest rules
   ambush:
     'AI: wchodzi na stół po D3 rundach od swojej fali, na początku rundy w 6" od losowego AI Goal. Bohater: wchodzi od 2. rundy >9" od wrogów.',
   ap: 'AP(X): Cel ma -X do rzutów Defense przeciwko tej broni.',
@@ -8,9 +9,9 @@ const RULES_GLOSSARY: Record<string, string> = {
     'Blast(X): Ignoruje Cover; każde trafienie mnoży się xX (rozdzielane po równo między cel i wrogów w 3", max tyle ile modeli w unicie).',
   brace: 'Brace(X): Szarżujący wróg wykonuje o X mniej rzutów Impact (o ile obrońca nie jest Fatigued).',
   caster:
-    'Caster(X): Dostaje X tokenów na starcie rundy (max 6). AI: wybiera 1 losowy czar i wydaje wszystkie tokeny (sukces na 4+).',
+    'Caster(X): Dostaje X tokenów na starcie rundy (max 6). AI: jako PIERWSZE przed ruchem/atakiem wybiera 1 losowy czar i wydaje wszystkie tokeny (4+).',
   'caster group':
-    'Caster Group(X): Jednostka zyskuje X tokenów czarów na starcie rundy i rzuca jak Caster(X).',
+    'Caster Group(X): Jednostka zyskuje X tokenów czarów na starcie rundy i rzuca jak Caster(X) (AI rzuca jako pierwsze przed atakiem).',
   counter: 'Uderza jako pierwsza w walce wręcz, gdy zostanie zaszarżowana (o ile nie jest Fatigued).',
   deadly: 'Deadly(X): Każda nieobroniona rana mnoży się xX na jednym modelu (nadwyżka nie przechodzi).',
   fast: 'Ruch +2" przy Advance oraz +4" przy Rush/Charge.',
@@ -39,18 +40,58 @@ const RULES_GLOSSARY: Record<string, string> = {
   unstoppable: 'Ignoruje Regeneration oraz wszystkie ujemne modyfikatory spoza własnych zasad.',
   villain: 'Jednostki AI w 6" używają Quality tego modelu do testów Morale (o ile nie jest Shaken).',
   hero: 'Bohater / Lider.',
-  devout: 'Strzelając/szarżując w najbliższy cel, niemodyfikowana 6 na trafienie daje +1 trafienie.',
-  'enhanced devout': 'Zawsze dostaje +1 trafienie na niemodyfikowanej 6 z Devout (nie tylko w najbliższy cel).',
-  ferocious: 'Strzelając/szarżując w najbliższy cel, niemodyfikowana 6 na trafienie daje +1 trafienie.',
-  mischievous: 'Specjalna zasada armii Goblinów — sprawdź opis w army booku.',
-  'good fighter': 'Otrzymuje +1 do trafienia w walce wręcz.',
-  'melee slayer': 'Specjalista walki wręcz przeciw twardym celom (sprawdź army book).',
-  defense: 'Defense(+X): Modyfikator do rzutu Defense.',
-  purge: 'Przeciw jednostkom Shaken lub Fatigued broń zyskuje AP(+2).',
+
+  // Status Conditions
   afflicted: 'Przy aktywacji test Str — porażka = 1 rana (zdany usuwa status).',
   crippled: 'Przy aktywacji test Dex aby usunąć; ruch skrócony o połowę.',
   diseased: 'Przy aktywacji test Wil aby usunąć; bierze tyle ran, ile wyda/straci Power.',
   impaired: 'Przy aktywacji może wydać D3 Power aby usunąć; -1 do wszystkich rzutów statystyk.',
+
+  // Quest Simple & Hero Skills / Class Passives
+  discover: 'Simple Skill (Wil): Odkryj Search Token w LoS i 6" (lub bez rzutu w 1" — wtedy od razu podnosisz).',
+  push: 'Simple Skill (Str): Wybierz wroga w 3" i zdaj test Str — odpychasz cel o 2" prosto od siebie.',
+  scurry: 'Simple Skill (Dex): Zdaj test Dex, aby przesunąć Bohatera o D3" w dowolnym kierunku.',
+  'battle rest': 'Hero Skill: Pozwala odzyskać Power podczas walki bez marnowania pełnej tury na Rest (test statystyki Skilla).',
+  'blood frenzy': 'Hero Skill (Barbarian): Zwiększa agresję w walce wręcz po zdaniu testu Skilla (dodatkowe ataki/premia w melee).',
+  rage: 'Hero Skill (Barbarian): Zdaj test Str, aby wzmocnić ataki wręcz Bohatera w tej aktywacji (dodatkowe trafienia/AP).',
+  'barbaric frenzy': 'Pasywka klasy Barbarian: Wzmacnia walkę wręcz Bohatera, gdy odnosi rany lub szarżuje.',
+  'healing touch': 'Hero Skill (Sentinel/Healer): Zdaj test Wil, aby uleczyć rany sobie lub sojusznikowi w zasięgu.',
+  'sentinel meditation': 'Pasywka klasy Sentinel: Wspomaga odzyskiwanie Power / ochronę drużyny podczas aktywacji.',
+  'shield bash': 'Hero Skill (Fighter): Zdaj test Str, aby uderzyć tarczą wroga w zwarciu, zadając trafienia lub odpychając go.',
+  'hold the line': 'Jeśli jednostka nie poruszyła się jeszcze w tej rundzie, zyskuje +1 do testów Morale (Human Empire).',
+  'enhanced hold the line': 'Zawsze zyskuje +1 do testów Morale z Hold the Line (nawet po ruchu).',
+
+  // Army-wide & Faction Special Rules (Goblins, Orcs, Sisters, Dark Brothers, Dwarves, etc.)
+  mischievous: 'Gobliny (AOF): Po otrzymaniu trafień w walce wręcz lub przy aktywacji — specjalna zasada frakcyjna Goblinów (dodatkowe triki/uniki i mobilność w zwarciu).',
+  ferocious: 'Orki (AOF / GFF): Atakując (strzał/szarża) najbliższy prawidłowy cel, niemodyfikowana 6 na trafienie daje +1 dodatkowe trafienie.',
+  'enhanced ferocious': 'Zawsze daje +1 dodatkowe trafienie na niemodyfikowanej 6 z Ferocious (nie tylko w najbliższy cel).',
+  'good fighter': 'Model otrzymuje +1 do rzutów na trafienie w walce wręcz.',
+  'good shot': 'Model otrzymuje +1 do rzutów na trafienie podczas strzelania.',
+  'bad shot': 'Model otrzymuje -1 do rzutów na trafienie podczas strzelania.',
+  'melee slayer': 'W walce wręcz przeciwko jednostkom z Tough(3)+ broń tego modelu zyskuje AP(+2) lub dodatkowe obrażenia przeciw twardym celom.',
+  'ranged slayer': 'Podczas strzelania do twardych celów (Tough(3)+) zyskuje premię przeciw pancerzowi.',
+  defense: 'Defense(+X): Poprawia rzut obronny Defense o +X (np. Defense(+1) zamienia D6+ na D5+).',
+  devout: 'Blessed Sisters: Strzelając/szarżując w najbliższy cel, niemodyfikowana 6 na trafienie daje +1 dodatkowe trafienie.',
+  'enhanced devout': 'Zawsze daje +1 dodatkowe trafienie na niemodyfikowanej 6 z Devout.',
+  darkborn: 'Dark Brothers: Dopóki jednostka nie poruszyła się w tej rundzie, wrogowie strzelający/szarżujący na nią mają -4"/-2" zasięgu (min. 6").',
+  'enhanced darkborn': 'Wrogowie strzelający/szarżujący zawsze mają -4"/-2" zasięgu (nawet po ruchu jednostki).',
+  'clan warrior': 'Przy ataku każda niemodyfikowana 6 na trafienie pozwala wykonać +1 dodatkowy atak tą bronią.',
+  bounding: 'Przy aktywacji możesz przesunąć modele z tą zasadą o maksymalnie D3+1".',
+  protected: 'Za każdą otrzymaną ranę rzuć D6 — na 6+ rana jest zignorowana.',
+  fortified: 'Trafienia w tę jednostkę mają AP zmniejszone o 1 (min. AP(0)).',
+  evasive: 'Wrogowie mają -1 do trafienia przeciwko tej jednostce.',
+  mend: 'Raz na aktywację (przed atakiem) wybierz sojusznika z Tough w 3" i usuń z niego D3 ran.',
+  purge: 'Przeciwko jednostkom Shaken lub Fatigued broń zyskuje AP(+2).',
+  'piercing charge': 'Przy szarży broń tego modelu zyskuje AP(+1).',
+  'precision charge': 'Otrzymuje +1 do rzutów na trafienie podczas szarży.',
+  'precision fighter': 'Otrzymuje +1 do rzutów na trafienie w walce wręcz.',
+  'rapid advance': 'Model porusza się o +4" przy akcji Advance.',
+  vanguard: 'Po rozstawieniu może przestawić się w 9" od swojej pozycji (>9" od wrogów bez Vanguard).',
+  'spell resistance': 'Ignoruje rany od czarów na 2+, a zwykłe rany na 6+.',
+  'versatile expert': 'Przy aktywacji wybierz na czas tury: AP(+1) na broniach albo +1 do trafienia.',
+  'unpredictable fighter': 'W walce wręcz rzuć D6: na 1–3 zyskuje AP(+1), na 4–6 zyskuje +1 do trafienia.',
+  frenzy: 'Zyskuje premię do ataków/AP podczas szarży w walce wręcz.',
+  armor: 'Armor(X): Zastępuje/wzmacnia rzut obronny pancerza do X+.',
 };
 
 export function splitTopLevelCommaList(input: string): string[] {
