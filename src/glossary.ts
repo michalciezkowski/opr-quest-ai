@@ -101,6 +101,15 @@ const RULES_GLOSSARY: Record<string, string> = {
   ravage: 'Ravage(X): Raz na rundę przy ataku wręcz (przed atakami, jeśli nie Fatigued) rzuć X kośćmi — każde 6+ zadaje 1 ranę.',
   'repel ambushers': 'Wrogie jednostki z Ambush muszą rozstawić się ponad 12" od tego oddziału.',
   shielded: 'Otrzymuje +1 do rzutów Defense przeciwko trafieniom niepochodzącym z zaklęć.',
+  'ambush beacon': 'Sojusznicze jednostki z Ambush mogą ignorować limit dystansu od wrogów, jeśli wystawią się w 6" od tego modelu.',
+  'casting buff': 'Raz na aktywację (przed atakiem) wybierz sojuszniczego Castera w 12" — zyskuje raz +1 do rzutu na czar.',
+  destructive: 'Przy ataku przeciwko celom mającym ponad połowę rozmiaru lub Tough, trafienia zyskują AP(+1).',
+  'enhanced clan warrior': 'Zasada Clan Warrior (+1 dodatkowy atak tą bronią) uruchamia się przy niemodyfikowanych rzutach 5–6 (zamiast tylko 6).',
+  imprecise: 'Model otrzymuje -1 do rzutów na trafienie podczas atakowania.',
+  'increased shooting range mark': 'Raz na aktywację (przed atakiem) wybierz wroga w 18" i LoS — sojusznicy strzelający w niego zyskują raz +6" zasięgu.',
+  teleport: 'Raz na aktywację (przed atakiem) możesz przenieść model w 3" (Advance/Charge) lub w 6" (Rush) od jego pozycji.',
+  'unique hero': 'Liczy się jako Hero; może zostać wzięty tylko raz na całą armię.',
+  vengeance: 'Gdy jednostka zginie, kładzie żetony Vengeance (tyle ile modeli z tą zasadą na starcie) na zabójcy — sojusznicy mają +X do trafienia w ten cel.',
 };
 
 export function splitTopLevelCommaList(input: string): string[] {
