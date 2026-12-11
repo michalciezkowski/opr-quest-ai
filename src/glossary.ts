@@ -121,6 +121,19 @@ const RULES_GLOSSARY: Record<string, string> = {
   'rapid advance aura': 'Ten model i jego oddział zyskują Rapid Advance (+4" przy Advance).',
   'rapid charge aura': 'Ten model i jego oddział poruszają się o +4" przy szarży (Charge).',
   'stealth aura': 'Ten model i jego oddział zyskują Stealth (-1 do trafienia przy strzale z >9").',
+  'bane in melee buff': 'Raz na aktywację (przed atakiem) wybierz sojusznika w 12" — zyskuje raz Bane w walce wręcz.',
+  coordinate: 'Na końcu aktywacji inny nieaktywowany sojusznik w 12" może aktywować się natychmiast (nie działa w łańcuchu).',
+  cumbersome: 'Może wykonywać wyłącznie akcje Hold lub Advance, bez strzelania w ruchu.',
+  'entrenched buff': 'Raz na aktywację (przed atakiem) wybierz sojusznika w 12" — zyskuje raz zasadę Entrenched.',
+  'extended buff range': 'Jeśli w 24" od sojusznika z tą zasadą i Hero — ten Hero może używać swoich buffów (zasięg 12", bez czarów) na ten oddział.',
+  fracture: 'Każda niemodyfikowana 6 na trafienie zyskuje AP(+2).',
+  'morale debuff': 'Raz na aktywację (przed atakiem) wybierz wroga w 18" i LoS — otrzymuje raz -1 do testów Morale.',
+  'no retreat buff': 'Raz na aktywację (przed atakiem) wybierz sojusznika w 12" — zyskuje raz zasadę No Retreat.',
+  'precision shooter buff': 'Raz na aktywację (przed atakiem) wybierz sojusznika w 12" — zyskuje raz +1 do trafienia w strzelaniu.',
+  'rapid advance buff': 'Raz na aktywację (przed atakiem) wybierz sojusznika w 12" — zyskuje raz Rapid Advance (+4" przy Advance).',
+  'relentless mark': 'Raz na aktywację (przed atakiem) wybierz wroga w 18" i LoS — sojusznicy zyskują raz Relentless przeciw niemu.',
+  'enhanced hold the line aura': 'Ten model i jego oddział zyskują Enhanced Hold the Line (+1 do Morale zawsze).',
+  'regeneration aura': 'Ten model i jego oddział zyskują Regeneration (5+ na zignorowanie rany).',
 };
 
 export function splitTopLevelCommaList(input: string): string[] {
