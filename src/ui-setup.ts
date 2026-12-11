@@ -212,7 +212,7 @@ export function renderMissionPrepPhase(state: GameState, storyCtx: StoryUiContex
           <div class="profile-weapons">${renderWeaponsWithTips(e.weapons)}</div>
         </div>
         <div class="actions-group">
-          ${renderLocationSelect(e.instanceId, e.spawnLocation)}
+          ${renderLocationSelect(e.instanceId, e.spawnLocation, false)}
         </div>
       </div>`,
     )

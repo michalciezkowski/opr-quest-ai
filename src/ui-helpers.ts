@@ -73,19 +73,28 @@ export function encodeLocationValue(loc: BoardLocation): string {
   return loc.kind;
 }
 
-export function renderLocationSelect(enemyId: string, current: BoardLocation): string {
+export function renderLocationSelect(
+  enemyId: string,
+  current: BoardLocation,
+  includeCorners = true,
+): string {
   const val = encodeLocationValue(current);
   const needsPick = current.kind === 'pick_quarter' || current.kind === 'pick_corner';
+  const showCorners = includeCorners || current.kind === 'corner' || current.kind === 'pick_corner';
   const options: Array<{ value: string; label: string }> = [
     ...(needsPick ? [{ value: val, label: formatLocationLabel(current) }] : []),
     { value: 'quarter:1', label: 'Ćwiartka Q1' },
     { value: 'quarter:2', label: 'Ćwiartka Q2' },
     { value: 'quarter:3', label: 'Ćwiartka Q3' },
     { value: 'quarter:4', label: 'Ćwiartka Q4' },
-    { value: 'corner:1', label: 'Narożnik C1' },
-    { value: 'corner:2', label: 'Narożnik C2' },
-    { value: 'corner:3', label: 'Narożnik C3' },
-    { value: 'corner:4', label: 'Narożnik C4' },
+    ...(showCorners
+      ? [
+          { value: 'corner:1', label: 'Narożnik C1' },
+          { value: 'corner:2', label: 'Narożnik C2' },
+          { value: 'corner:3', label: 'Narożnik C3' },
+          { value: 'corner:4', label: 'Narożnik C4' },
+        ]
+      : []),
     { value: 'center:0', label: 'Środek stołu' },
   ];
 

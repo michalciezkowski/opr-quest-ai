@@ -3883,19 +3883,28 @@ function encodeLocationValue(loc               )         {
   if (loc.kind === 'center') return 'center:0';
   return loc.kind;
 }
-function renderLocationSelect(enemyId        , current               )         {
+function renderLocationSelect(
+  enemyId        ,
+  current               ,
+  includeCorners = true,
+)         {
   const val = encodeLocationValue(current);
   const needsPick = current.kind === 'pick_quarter' || current.kind === 'pick_corner';
+  const showCorners = includeCorners || current.kind === 'corner' || current.kind === 'pick_corner';
   const options                                          = [
     ...(needsPick ? [{ value: val, label: formatLocationLabel(current) }] : []),
     { value: 'quarter:1', label: 'Ćwiartka Q1' },
     { value: 'quarter:2', label: 'Ćwiartka Q2' },
     { value: 'quarter:3', label: 'Ćwiartka Q3' },
     { value: 'quarter:4', label: 'Ćwiartka Q4' },
-    { value: 'corner:1', label: 'Narożnik C1' },
-    { value: 'corner:2', label: 'Narożnik C2' },
-    { value: 'corner:3', label: 'Narożnik C3' },
-    { value: 'corner:4', label: 'Narożnik C4' },
+    ...(showCorners
+      ? [
+          { value: 'corner:1', label: 'Narożnik C1' },
+          { value: 'corner:2', label: 'Narożnik C2' },
+          { value: 'corner:3', label: 'Narożnik C3' },
+          { value: 'corner:4', label: 'Narożnik C4' },
+        ]
+      : []),
     { value: 'center:0', label: 'Środek stołu' },
   ];
 
@@ -4459,7 +4468,7 @@ function renderMissionPrepPhase(state           , storyCtx                )     
           <div class="profile-weapons">${renderWeaponsWithTips(e.weapons)}</div>
         </div>
         <div class="actions-group">
-          ${renderLocationSelect(e.instanceId, e.spawnLocation)}
+          ${renderLocationSelect(e.instanceId, e.spawnLocation, false)}
         </div>
       </div>`,
     )
@@ -4787,7 +4796,11 @@ function renderEnemyCard(enemy             , isActive         , currentRound    
   const needsMorale = wounds > 0 && hpLeft <= Math.floor(maxWounds / 2) && hpLeft > 0;
   const isDead = hpLeft === 0;
   const hpClass = isDead ? 'is-down' : needsMorale ? 'is-low' : '';
-  const locLabel = enemy.movedManually || currentRound > (enemy.spawnRound ?? 1) ? 'Pozycja:' : 'Wejście:';
+  const hasMoved =
+    enemy.movedManually ||
+    currentRound > (enemy.spawnRound ?? 1) ||
+    enemy.activity === 'activated';
+  const locLabel = hasMoved ? 'Pozycja:' : 'Wejście:';
 
   return `
     <article class="unit-card ${stateCls}">
@@ -4808,7 +4821,7 @@ function renderEnemyCard(enemy             , isActive         , currentRound    
       <div class="enemy-meta-row">
         <div class="enemy-pos-box">
           <span class="verify-meta">${locLabel}</span>
-          ${renderLocationSelect(enemy.instanceId, enemy.spawnLocation)}
+          ${renderLocationSelect(enemy.instanceId, enemy.spawnLocation, !hasMoved)}
         </div>
         <div class="enemy-wounds-box">
           <span>❤️ Rany: <strong>${wounds} / ${maxWounds}</strong></span>

@@ -301,7 +301,11 @@ function renderEnemyCard(enemy: ActiveEnemy, isActive: boolean, currentRound: nu
   const needsMorale = wounds > 0 && hpLeft <= Math.floor(maxWounds / 2) && hpLeft > 0;
   const isDead = hpLeft === 0;
   const hpClass = isDead ? 'is-down' : needsMorale ? 'is-low' : '';
-  const locLabel = enemy.movedManually || currentRound > (enemy.spawnRound ?? 1) ? 'Pozycja:' : 'Wejście:';
+  const hasMoved =
+    enemy.movedManually ||
+    currentRound > (enemy.spawnRound ?? 1) ||
+    enemy.activity === 'activated';
+  const locLabel = hasMoved ? 'Pozycja:' : 'Wejście:';
 
   return `
     <article class="unit-card ${stateCls}">
@@ -322,7 +326,7 @@ function renderEnemyCard(enemy: ActiveEnemy, isActive: boolean, currentRound: nu
       <div class="enemy-meta-row">
         <div class="enemy-pos-box">
           <span class="verify-meta">${locLabel}</span>
-          ${renderLocationSelect(enemy.instanceId, enemy.spawnLocation)}
+          ${renderLocationSelect(enemy.instanceId, enemy.spawnLocation, !hasMoved)}
         </div>
         <div class="enemy-wounds-box">
           <span>❤️ Rany: <strong>${wounds} / ${maxWounds}</strong></span>
