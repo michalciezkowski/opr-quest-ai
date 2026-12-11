@@ -153,6 +153,22 @@ const RULES_GLOSSARY: Record<string, string> = {
   'precision shooter aura': 'Ten model i jego oddział otrzymują +1 do trafienia podczas strzelania.',
   'shred in melee aura': 'Ten model i jego oddział zyskują Shred na broniach w walce wręcz.',
   'spell resistance aura': 'Ten model i jego oddział zyskują Spell Resistance (2+ na rany od czarów, 6+ na zwykłe).',
+  infected: 'Strzelając/szarżując w najbliższy cel, każda niemodyfikowana 1 na Defense celu zadaje 1 dodatkową ranę.',
+  'enhanced infected': 'Zasada Infected (dodatkowa rana na 1 w Defense celu) działa zawsze, nie tylko przeciw najbliższemu celowi.',
+  'crossing strike': 'Raz na aktywację, przelatując przez wrogów, wybierz jednego i zaatakuj go tą bronią jak przy strzelaniu (jedyny sposób jej użycia).',
+  deathstrike: 'Deathstrike(X): Jeśli model zginie w walce wręcz, atakujący go oddział otrzymuje X trafień.',
+  decimate: 'Atakując cele mające ponad połowę rozmiaru lub Tough, cel musi przerzucić niemodyfikowane 6 na Defense.',
+  'hit & run shooter': 'Raz na rundę model może przesunąć się o maks. 3" po strzelaniu.',
+  'precision debuff': 'Raz na aktywację (przed atakiem) wybierz wroga w 18" i LoS — otrzymuje raz -1 do trafienia.',
+  'precision growth': 'Dostaje 1 żeton na starcie rundy na stole (jeśli nie Shaken, maks. 4). Za każde 2 żetony zyskuje +1 do trafienia.',
+  'regeneration buff': 'Raz na aktywację (przed atakiem) wybierz sojusznika w 12" — zyskuje raz Regeneration.',
+  spawn: 'Spawn(X): Raz na grę podczas aktywacji wystaw nowy oddział X w 6" (nie może przejmować/kontestować celów w tej rundzie).',
+  'enhanced infected aura': 'Ten model i jego oddział zyskują Enhanced Infected (dodatkowa rana na 1 w Defense zawsze).',
+  'fast aura': 'Ten model i jego oddział poruszają się +2" przy Advance i +4" przy Rush/Charge.',
+  'fortified aura': 'Ten model i jego oddział zyskują Fortified (trafienia w nich mają AP(-1), min. AP(0)).',
+  'no retreat aura': 'Ten model i jego oddział zyskują zasadę No Retreat.',
+  'thrust in melee aura': 'Ten model i jego oddział zyskują Thrust (+1 do trafienia i AP(+1) przy szarży) w walce wręcz.',
+  'unpredictable shooter aura': 'Ten model i jego oddział zyskują Unpredictable Shooter (przy strzelaniu D6: 1–3 AP(+1), 4–6 +1 do trafienia).',
 };
 
 export function splitTopLevelCommaList(input: string): string[] {
