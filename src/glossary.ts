@@ -110,6 +110,17 @@ const RULES_GLOSSARY: Record<string, string> = {
   teleport: 'Raz na aktywację (przed atakiem) możesz przenieść model w 3" (Advance/Charge) lub w 6" (Rush) od jego pozycji.',
   'unique hero': 'Liczy się jako Hero; może zostać wzięty tylko raz na całą armię.',
   vengeance: 'Gdy jednostka zginie, kładzie żetony Vengeance (tyle ile modeli z tą zasadą na starcie) na zabójcy — sojusznicy mają +X do trafienia w ten cel.',
+  'ignores cover': 'Broń ignoruje premię +1 do Defense za teren Cover.',
+  'piercing marksman': 'Podczas strzelania do celów oddalonych o >9" bronie zyskują AP(+1).',
+  'counter in melee aura': 'Ten model i jego oddział zyskują zasadę Counter na broniach w walce wręcz.',
+  'enhanced clan warrior aura': 'Ten model i jego oddział zyskują Enhanced Clan Warrior (dodatkowy atak na 5–6).',
+  'fearless aura': 'Ten model i jego oddział zyskują Fearless (4+ na uratowanie oblanego testu Morale).',
+  'ignores cover aura': 'Ten model i jego oddział zyskują Ignores Cover na broniach podczas strzelania.',
+  'piercing marksman aura': 'Ten model i jego oddział zyskują Piercing Marksman (AP(+1) przy strzale >9").',
+  'precision fighter aura': 'Ten model i jego oddział otrzymują +1 do trafienia w walce wręcz.',
+  'rapid advance aura': 'Ten model i jego oddział zyskują Rapid Advance (+4" przy Advance).',
+  'rapid charge aura': 'Ten model i jego oddział poruszają się o +4" przy szarży (Charge).',
+  'stealth aura': 'Ten model i jego oddział zyskują Stealth (-1 do trafienia przy strzale z >9").',
 };
 
 export function splitTopLevelCommaList(input: string): string[] {
