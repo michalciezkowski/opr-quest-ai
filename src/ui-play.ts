@@ -279,7 +279,7 @@ function renderHeroCard(hero: Hero, system: QuestSystem): string {
       ${skillsHtml}
       ${
         hero.rules
-          ? `<details class="rules-details"><summary>Zasady specjalne</summary><div class="rules-body">${renderRulesWithTips(hero.rules)}</div></details>`
+          ? `<div class="rules-body">${renderRulesWithTips(hero.rules)}</div>`
           : ''
       }
     </article>
@@ -339,7 +339,7 @@ function renderEnemyCard(enemy: ActiveEnemy, isActive: boolean, currentRound: nu
       <div class="profile-weapons">${renderWeaponsWithTips(enemy.weapons, { enemyId: enemy.instanceId, usedKeys: enemy.usedLimitedWeapons })}</div>
       ${
         enemy.rules
-          ? `<details class="rules-details"><summary>Zasady specjalne</summary><div class="rules-body">${renderRulesWithTips(enemy.rules)}</div></details>`
+          ? `<div class="rules-body">${renderRulesWithTips(enemy.rules)}</div>`
           : ''
       }
 
